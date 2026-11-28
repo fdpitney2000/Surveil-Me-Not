@@ -16,6 +16,7 @@ import {
 import type { TRegisterUser, TError } from 'librechat-data-provider';
 import type { TLoginLayoutContext } from '~/common';
 import { useLocalize, TranslationKeys } from '~/hooks';
+import TestSignupNotice from './TestSignupNotice';
 import { ErrorMessage } from './ErrorMessage';
 import LegalConsent from './LegalConsent';
 
@@ -171,6 +172,7 @@ const Registration: React.FC = () => {
               registerUser.mutate({ ...data, token: token ?? undefined }),
             )}
           >
+            {!registerUser.isSuccess && <TestSignupNotice />}
             {renderInput('name', 'com_auth_full_name', 'text', {
               required: localize('com_auth_name_required'),
               minLength: {

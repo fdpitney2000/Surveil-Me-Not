@@ -23,7 +23,6 @@
     --green-soft: rgba(16, 185, 129, 0.14);
     --amber: #fbbf24;
     --amber-ink: #241a00;
-    --amber-soft: rgba(251, 191, 36, 0.12);
     --maxw: 1080px;
     --narrow: 820px;
     --header-h: 72px;
@@ -202,149 +201,6 @@
     color: inherit;
     font-weight: 750;
     text-underline-offset: 0.16em;
-  }
-
-  /* ---------- Test instructions ---------- */
-
-  .test-panel {
-    position: relative;
-    margin: 0 0 1rem;
-    padding: 1.6rem;
-    overflow: hidden;
-    background:
-      radial-gradient(circle at 100% 0, var(--amber-soft), transparent 48%),
-      var(--bg-soft);
-    border: 1px solid rgba(251, 191, 36, 0.36);
-    border-left: 4px solid var(--amber);
-    border-radius: 16px;
-    scroll-margin-top: calc(var(--header-h) + var(--banner-h) + 1.25rem);
-  }
-
-  .test-panel .eyebrow {
-    margin: 0 0 0.45rem;
-    color: var(--amber);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .test-panel h2 {
-    margin: 0;
-    font-size: clamp(1.35rem, 2.8vw, 1.8rem);
-    font-weight: 750;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
-  }
-
-  .test-panel-lede {
-    margin: 0.65rem 0 0;
-    max-width: 66ch;
-    color: var(--text-body);
-    font-size: 0.98rem;
-    line-height: 1.65;
-  }
-
-  .test-panel-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 1rem;
-    margin-top: 1.25rem;
-  }
-
-  .test-card-box,
-  .test-rules {
-    padding: 1rem 1.1rem;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-
-  .test-card-box h3,
-  .test-rules h3 {
-    margin: 0 0 0.55rem;
-    color: var(--text);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-  }
-
-  .test-card-number {
-    display: inline-block;
-    margin: 0.15rem 0 0.85rem;
-    padding: 0.42rem 0.65rem;
-    background: rgba(251, 191, 36, 0.12);
-    border: 1px dashed rgba(251, 191, 36, 0.5);
-    border-radius: 8px;
-    color: var(--amber);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: clamp(1rem, 2.4vw, 1.25rem);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
-  }
-
-  .test-details {
-    display: grid;
-    gap: 0.42rem;
-    margin: 0;
-    color: var(--text-body);
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-
-  .test-details div {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
-    gap: 0.55rem;
-  }
-
-  .test-details dt {
-    color: var(--text-muted);
-  }
-
-  .test-details dd {
-    margin: 0;
-  }
-
-  .test-details code,
-  .test-rules code {
-    padding: 0.06rem 0.28rem;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.92em;
-  }
-
-  .test-rules ul {
-    display: grid;
-    gap: 0.45rem;
-    margin: 0;
-    padding-left: 1.1rem;
-    color: var(--text-body);
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-
-  .test-rules strong {
-    color: var(--text);
-  }
-
-  .test-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: 1.15rem;
-  }
-
-  .test-warning {
-    margin: 0.85rem 0 0;
-    color: var(--amber);
-    font-size: 0.8rem;
-    font-weight: 600;
   }
 
   .btn {
@@ -1058,9 +914,6 @@
       margin-left: auto;
     }
 
-    .test-panel-grid {
-      grid-template-columns: 1fr;
-    }
 
     .product-preview-body {
       grid-template-columns: 1fr;
@@ -1090,19 +943,6 @@
       padding-bottom: 0.45rem;
     }
 
-    .test-panel {
-      padding: 1.2rem;
-    }
-
-    .test-details div {
-      grid-template-columns: 1fr;
-      gap: 0.05rem;
-    }
-
-    .test-card-number {
-      font-size: 0.98rem;
-      letter-spacing: 0.05em;
-    }
 
     .splash-line {
       max-width: 100%;
@@ -1178,8 +1018,7 @@
   <div class="test-strip" role="note" aria-label="Test site notice">
     <div class="wrap test-strip-inner">
       <span class="test-strip-badge">Test site</span>
-      <span>Stripe test mode only — no real charges. Product access is planned for January 2027.</span>
-      <a href="#testing">How to test checkout</a>
+      <span><a href="/register">Sign Up</a> to help test and provide feedback. Product access is planned for January 2027.</span>
     </div>
   </div>
   <div class="wrap header-inner">
@@ -1193,7 +1032,6 @@
       <span class="brand-name">Surveil Me Not</span>
     </a>
     <nav class="site-nav" aria-label="Primary">
-      <a href="#testing">Test Site</a>
       <a href="#about">About</a>
       <a href="#faq">FAQ</a>
       <a href="#privacy">Privacy</a>
@@ -1211,66 +1049,6 @@
       <h2 class="content-title">Privacy is foundational to humanity and democracy.</h2>
     </header>
 
-    <section class="test-panel" id="testing" aria-labelledby="testing-title">
-      <p class="eyebrow">Private test environment</p>
-      <h2 id="testing-title">Try the product now. Product access is planned for January 2027.</h2>
-      <p class="test-panel-lede">
-        This site is a test environment, not a paid launch. Checkout runs in Stripe test mode, so
-        no real charge is made and no live subscription is being sold yet. Use the card details
-        below to exercise the signup and checkout flow.
-      </p>
-
-      <div class="test-panel-grid">
-        <div class="test-card-box">
-          <h3>Use Stripe’s standard test card</h3>
-          <div class="test-card-number" aria-label="Test card number: 4242 4242 4242 4242">
-            4242 4242 4242 4242
-          </div>
-          <dl class="test-details">
-            <div>
-              <dt>Expiry</dt>
-              <dd>Any future date, for example <code>12/30</code></dd>
-            </div>
-            <div>
-              <dt>Security code</dt>
-              <dd>Any three digits, for example <code>123</code></dd>
-            </div>
-            <div>
-              <dt>Name / address</dt>
-              <dd>Fictitious values are fine.</dd>
-            </div>
-            <div>
-              <dt>ZIP / postal code</dt>
-              <dd>Any value, for example <code>00000</code></dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>
-                Use a real address you can access, and use that same address for your account
-                and for Stripe checkout.
-              </dd>
-            </div>
-          </dl>
-          <p class="test-warning">Never enter a real card number on a test site.</p>
-        </div>
-
-        <div class="test-rules">
-          <h3>How checkout works</h3>
-          <ul>
-            <li>Sign up with a real email address so you can receive the verification link.</li>
-            <li>Choose any plan in the plan picker; this is a checkout test, not a live sale.</li>
-            <li>Use fictitious name, address, ZIP, expiry, and security code details.</li>
-            <li>Test-mode subscriptions use a capped credit amount. That is intentional.</li>
-            <li>If the verification email does not arrive, check the spam folder.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="test-actions">
-        <a class="btn btn-primary" href="/register">Create a test account</a>
-        <a class="btn btn-ghost" href="/login">Sign in</a>
-      </div>
-    </section>
 
     <section class="content-section" id="why" aria-labelledby="why-title">
       <h3 id="why-title">The Why</h3>
@@ -1472,7 +1250,6 @@
       <a class="footer-url" href="https://surveil-me-not.com">surveil-me-not.com</a>
     </div>
     <nav class="footer-nav" aria-label="Footer">
-      <a href="#testing">Test Site</a>
       <a href="#about">About</a>
       <a href="#faq">FAQ</a>
       <a href="#privacy">Privacy</a>
