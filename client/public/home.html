@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<script>document.documentElement.classList.add('intro-active');</script>
+<script>
+document.documentElement.classList.add('intro-active');
+try {
+  if (sessionStorage.getItem('surveil.testBannerDismissed') === '1') {
+    document.documentElement.classList.add('test-banner-dismissed');
+  }
+} catch (error) {
+  /* Storage denied: leave the notice visible. */
+}
+</script>
 <title>Surveil Me Not — Enterprise-grade privacy for individuals accessing AI</title>
 <meta name="description" content="Surveil Me Not is a privacy-first AI platform: enterprise-grade privacy for individuals accessing AI." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cpath d='M16 6.5l7 2.8v5.4c0 4.3-2.9 7.9-7 8.9-4.1-1-7-4.6-7-8.9v-5.4l7-2.8z' fill='none' stroke='%23062e21' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E" />
@@ -165,6 +174,7 @@
   /* ---------- Test-site notice ---------- */
 
   .test-strip {
+    position: relative;
     background: var(--amber);
     color: var(--amber-ink);
     font-size: 0.78rem;
@@ -172,7 +182,16 @@
     line-height: 1.35;
   }
 
+  html.test-banner-dismissed {
+    --banner-h: 0px;
+  }
+
+  html.test-banner-dismissed .test-strip {
+    display: none;
+  }
+
   .test-strip-inner {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -180,8 +199,39 @@
     gap: 0.4rem 0.65rem;
     min-height: var(--banner-h);
     padding-top: 0.4rem;
+    padding-right: 2.5rem;
     padding-bottom: 0.4rem;
     text-align: center;
+  }
+
+  .test-strip-close {
+    position: absolute;
+    top: 50%;
+    right: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amber-ink);
+    font: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+
+  .test-strip-close:hover {
+    background: rgba(36, 26, 0, 0.12);
+  }
+
+  .test-strip-close:focus-visible {
+    outline: 2px solid var(--amber-ink);
+    outline-offset: 2px;
   }
 
   .test-strip-badge {
@@ -1019,6 +1069,9 @@
     <div class="wrap test-strip-inner">
       <span class="test-strip-badge">Test site</span>
       <span><a href="/register">Sign Up</a> to help test and provide feedback. January 2027 launch.</span>
+      <button class="test-strip-close" type="button" aria-label="Dismiss test site notice">
+        <span aria-hidden="true">&times;</span>
+      </button>
     </div>
   </div>
   <div class="wrap header-inner">
@@ -1626,6 +1679,36 @@
   window.addEventListener('touchcancel', () => { touch = null; });
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', () => { if (!finished) showSlide(current); });
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const strip = document.querySelector('.test-strip');
+  const close = strip?.querySelector('.test-strip-close');
+  if (!strip || !close) return;
+
+  const dismiss = () => {
+    document.documentElement.classList.add('test-banner-dismissed');
+    strip.hidden = true;
+    try {
+      sessionStorage.setItem('surveil.testBannerDismissed', '1');
+    } catch (error) {
+      /* Storage denied: dismissal still applies to this page view. */
+    }
+    close.blur();
+  };
+
+  close.addEventListener('click', dismiss);
+
+  try {
+    if (sessionStorage.getItem('surveil.testBannerDismissed') === '1') {
+      strip.hidden = true;
+    }
+  } catch (error) {
+    /* Storage denied: leave the notice visible. */
+  }
 })();
 </script>
 </body>
