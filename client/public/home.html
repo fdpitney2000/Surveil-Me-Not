@@ -171,6 +171,91 @@ try {
     gap: 0.6rem;
   }
 
+  .site-nav a[href^="https://buy.stripe.com"] {
+    color: var(--green);
+  }
+
+  /* ---------- Newsletter and support ---------- */
+
+  .newsletter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: stretch;
+    max-width: 34rem;
+    margin-top: 1rem;
+  }
+
+  .newsletter-form[hidden] {
+    display: none;
+  }
+
+  .newsletter-form input[type='email'] {
+    flex: 1 1 15rem;
+    min-width: 0;
+    padding: 0.72rem 0.9rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+  }
+
+  .newsletter-form input[type='email']::placeholder {
+    color: var(--text-muted);
+  }
+
+  .newsletter-form input[type='email']:focus {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+    border-color: transparent;
+  }
+
+  .newsletter-form button {
+    flex: 0 0 auto;
+  }
+
+  .newsletter-note,
+  .newsletter-success,
+  .newsletter-error {
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .newsletter-note {
+    color: var(--text-muted);
+  }
+
+  .newsletter-success {
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .newsletter-error {
+    color: #fca5a5;
+    font-weight: 600;
+  }
+
+  .support-copy {
+    max-width: 42rem;
+  }
+
+  .support-action {
+    margin-top: 1rem;
+  }
+
+  .support-action .btn {
+    gap: 0.4rem;
+  }
+
+  .support-note {
+    margin-top: 0.7rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+
   /* ---------- Test-site notice ---------- */
 
   .test-strip {
@@ -1088,6 +1173,8 @@ try {
       <a href="#about">About</a>
       <a href="#faq">FAQ</a>
       <a href="#privacy">Privacy</a>
+      <a href="#newsletter">Updates</a>
+      <a href="https://buy.stripe.com/dRm28sdZ560h5fxggBaIM00" target="_blank" rel="noopener noreferrer">Donate</a>
     </nav>
     <div class="header-actions">
       <a class="btn btn-ghost" href="/login">Sign In</a>
@@ -1232,7 +1319,7 @@ try {
 
     <section class="content-section" id="about" aria-labelledby="about-title">
       <h3 id="about-title">About</h3>
-      <p class="placeholder">I'm Fitch Daniel Pitney and I believe the Internet is still a public resource — we just need better choices to reflect the public interest. Too often, our rights are given away in the terms and conditions of the services we're using. Since 2024, I've been dedicated to making our online community our own, starting with <a href="https://southwhidbey.online">Southwhidbey Online.</a> Surveil-Me-Not represents the AI-era update for this same mission.</p>
+      <p class="placeholder">I'm Fitch Daniel Pitney, and I believe the Internet is still a public resource. We just need better options that reflect the public interest. Too often, our rights are given away in the terms and conditions of the services we're using. We tend to give away our privacy and our intellectual property rights, even while paying to do so, either by monthly fees or by viewing exorbitant levels of advertisements. Since 2024, I've been dedicated to making our online community our own, starting with <a href="https://southwhidbey.online">Southwhidbey Online.</a> Surveil-Me-Not represents the AI-era update for this same mission.</p>
     </section>
 
     <section class="content-section" id="faq" aria-labelledby="faq-title">
@@ -1278,6 +1365,58 @@ try {
       <p class="placeholder">Surveil Me Not is in a testing phase, and this page will be expanded before general availability.</p>
     </section>
 
+    <section class="content-section" id="newsletter" aria-labelledby="newsletter-title">
+      <h3 id="newsletter-title">Launch updates</h3>
+      <p>Occasional notes on the build and the January 2027 launch. No spam, and you can leave whenever you like.</p>
+      <form
+        class="newsletter-form"
+        action="https://app.loops.so/api/newsletter-form/cmw2kp6t401m10j0wvr9gufl0"
+        method="POST"
+        aria-label="Newsletter signup"
+      >
+        <label class="sr-only" for="newsletter-email">Email address</label>
+        <input
+          id="newsletter-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          required
+        />
+        <input type="hidden" name="mailingLists" value="cmxgkj0vj00py0k5sg6xagrrp" />
+        <button class="btn btn-primary" type="submit">Subscribe</button>
+      </form>
+      <p class="newsletter-note">
+        Double opt-in: we’ll send one confirmation email before adding you. Email is handled by
+        Loops; see our <a href="#privacy">Privacy</a> section.
+      </p>
+      <p class="newsletter-success" role="status" hidden>
+        Check your inbox to confirm your subscription.
+      </p>
+      <p class="newsletter-error" role="alert" hidden>
+        Something went wrong. Please try again in a moment.
+      </p>
+    </section>
+
+    <section class="content-section" id="support" aria-labelledby="support-title">
+      <h3 id="support-title">Support the project</h3>
+      <p class="support-copy">
+        Surveil Me Not is independent and funded by subscriptions and one-time donations, not
+        advertising or data sales. If the project is useful to you, you can help keep it moving.
+      </p>
+      <div class="support-action">
+        <a
+          class="btn btn-primary"
+          href="https://buy.stripe.com/dRm28sdZ560h5fxggBaIM00"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Donate via Stripe
+        </a>
+      </div>
+      <p class="support-note">One-time donation; choose your amount on Stripe’s secure checkout page.</p>
+    </section>
+
     <section class="footnotes" aria-label="Footnotes">
       <ol>
         <li id="fn1"><a href="https://www.researchgate.net/publication/396694023_Rule_by_Technocratic_Mind_Control_AI_Alignment_is_a_Global_Psy-Op">Rule by Technocratic Mind Control: AI Alignment is a Global Psy-Op</a>, Page 17, December 2025, Julian D. Michels, PhD.</li>
@@ -1306,6 +1445,8 @@ try {
       <a href="#about">About</a>
       <a href="#faq">FAQ</a>
       <a href="#privacy">Privacy</a>
+      <a href="#newsletter">Launch updates</a>
+      <a href="https://buy.stripe.com/dRm28sdZ560h5fxggBaIM00" target="_blank" rel="noopener noreferrer">Donate</a>
     </nav>
     <p class="footer-legal">A fork of LibreChat. © 2026 Surveil Me Not. All rights reserved.</p>
   </div>
@@ -1709,6 +1850,64 @@ try {
   } catch (error) {
     /* Storage denied: leave the notice visible. */
   }
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const form = document.querySelector('.newsletter-form');
+  if (!form) return;
+
+  const input = form.querySelector('input[type="email"]');
+  const button = form.querySelector('button[type="submit"]');
+  const success = document.querySelector('.newsletter-success');
+  const error = document.querySelector('.newsletter-error');
+  const note = document.querySelector('.newsletter-note');
+  const buttonLabel = button.textContent;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+
+    button.disabled = true;
+    button.textContent = 'Subscribing…';
+    success.hidden = true;
+    error.hidden = true;
+
+    const body = new URLSearchParams();
+    body.set('email', input.value.trim());
+    const mailingLists = form.elements.namedItem('mailingLists');
+    if (mailingLists) body.set('mailingLists', mailingLists.value);
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || data?.success === false) {
+        const message =
+          response.status === 429
+            ? 'Too many signups, please try again in a little while.'
+            : data?.message || 'Something went wrong. Please try again in a moment.';
+        throw new Error(message);
+      }
+
+      form.reset();
+      form.hidden = true;
+      if (note) note.hidden = true;
+      success.hidden = false;
+    } catch (err) {
+      error.textContent = err.message || 'Something went wrong. Please try again in a moment.';
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = buttonLabel;
+    }
+  });
 })();
 </script>
 </body>
