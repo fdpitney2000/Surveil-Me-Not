@@ -554,6 +554,16 @@ try {
     background: var(--green);
   }
 
+  .content-subtitle {
+    max-width: 34rem;
+    margin: 1.75rem auto 0;
+    color: var(--text-body);
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
   .content-section {
     padding: 3.25rem 0;
     scroll-margin-top: calc(var(--header-h) + var(--banner-h) + 1rem);
@@ -1084,7 +1094,8 @@ try {
 <main id="main" class="main" tabindex="-1">
   <div class="wrap narrow">
     <header class="content-header">
-      <h2 class="content-title">Privacy is foundational to humanity and democracy. Sign Up for your civic duty to live surveillance free, save money, the world, or all three.</h2>
+      <h2 class="content-title">Privacy is foundational to humanity and democracy.</h2>
+      <p class="content-subtitle">Sign Up to live surveillance free, save money, the world, or all three.</p>
     </header>
 
 
