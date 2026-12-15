@@ -20,7 +20,6 @@ const {
   deleteUserMCPServers,
   revokeUserCodeEnvironmentWorkers,
   finalizeMCPAuthorizationMutation,
-  deleteUserSurveilKeys,
   clearSessionHintCookie,
   compareSecret,
 } = require('@librechat/api');
@@ -440,15 +439,6 @@ const deleteUserController = async (req, res) => {
         onSessionsDeleted: () => clearSessionHintCookie(res),
       },
     );
-    try {
-      await deleteUserSurveilKeys({ db, userId: user.id, rawConfig: appConfig?.surveil });
-    } catch (error) {
-      logger.warn(
-        '[Surveil] Failed to delete OpenRouter keys during account deletion:',
-        error?.message ?? error,
-      );
-    }
-
     const deleteResult = await db.deleteUserById(user.id);
     if (deleteResult.deletedCount !== 1) {
       throw new Error('User disappeared before account deletion could commit');

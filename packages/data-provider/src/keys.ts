@@ -26,8 +26,6 @@ export enum QueryKeys {
   name = 'name', // user key name
   models = 'models',
   balance = 'balance',
-  surveilCredits = 'surveilCredits',
-  surveilPricing = 'surveilPricing',
   endpoints = 'endpoints',
   tokenConfig = 'tokenConfig',
   reasoningCapabilities = 'reasoningCapabilities',

@@ -415,7 +415,7 @@ export const defaultAgentFormValues = {
   description: '',
   instructions: '',
   model: '',
-  model_parameters: { web_search: true },
+  model_parameters: {},
   tools: [],
   tool_options: {},
   provider: {},

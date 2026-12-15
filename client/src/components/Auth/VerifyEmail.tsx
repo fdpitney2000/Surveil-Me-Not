@@ -1,9 +1,8 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Button, Spinner, ThemeSelector } from '@librechat/client';
 import type { EmailChangeErrorCode } from 'librechat-data-provider';
 import {
-  useGetStartupConfig,
   useVerifyEmailMutation,
   useResendVerificationEmail,
   useConfirmEmailChangeMutation,
@@ -12,9 +11,11 @@ import { getResponseErrorCode } from '~/utils';
 import { useLocalize } from '~/hooks';
 
 function RequestPasswordReset() {
+  const navigate = useNavigate();
   const localize = useLocalize();
   const [params] = useSearchParams();
 
+  const [countdown, setCountdown] = useState<number>(0);
   const [headerText, setHeaderText] = useState<string>('');
   const [showResendLink, setShowResendLink] = useState<boolean>(false);
   const [verificationStatus, setVerificationStatus] = useState<boolean>(false);
@@ -22,21 +23,26 @@ function RequestPasswordReset() {
   const email = useMemo(() => params.get('email') || '', [params]);
   const userId = useMemo(() => params.get('userId') || '', [params]);
   const isEmailChange = useMemo(() => params.get('type') === 'email-change', [params]);
-  const { data: startupConfig } = useGetStartupConfig();
-  const attemptedRef = useRef(false);
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = `Verify email · ${startupConfig?.appTitle ?? 'Surveil Me Not'}`;
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [startupConfig?.appTitle]);
+  const countdownRedirect = useCallback(() => {
+    setCountdown(3);
+    const timer = setInterval(() => {
+      setCountdown((prevCountdown) => {
+        if (prevCountdown <= 1) {
+          clearInterval(timer);
+          navigate('/c/new', { replace: true });
+          return 0;
+        }
+        return prevCountdown - 1;
+      });
+    }, 1000);
+  }, [navigate]);
 
   const verifyEmailMutation = useVerifyEmailMutation({
     onSuccess: () => {
       setHeaderText(localize('com_auth_email_verification_success') + ' 🎉');
       setVerificationStatus(true);
+      countdownRedirect();
     },
     onError: (_error: unknown) => {
       setHeaderText(localize('com_auth_email_verification_failed') + ' 😢');
@@ -49,6 +55,7 @@ function RequestPasswordReset() {
     onSuccess: () => {
       setHeaderText(localize('com_auth_email_change_success') + ' 🎉');
       setVerificationStatus(true);
+      countdownRedirect();
     },
     onError: (error) => {
       const code = getResponseErrorCode<EmailChangeErrorCode>(error);
@@ -65,6 +72,7 @@ function RequestPasswordReset() {
   const resendEmailMutation = useResendVerificationEmail({
     onSuccess: () => {
       setHeaderText(localize('com_auth_email_resent_success') + ' 📧');
+      countdownRedirect();
     },
     onError: () => {
       setHeaderText(localize('com_auth_email_resent_failed') + ' 😢');
@@ -78,15 +86,12 @@ function RequestPasswordReset() {
 
   useEffect(() => {
     if (
-      attemptedRef.current ||
       verificationStatus ||
       verifyEmailMutation.isLoading ||
       confirmEmailChangeMutation.isLoading
     ) {
       return;
     }
-
-    attemptedRef.current = true;
 
     if (isEmailChange && token && email && userId) {
       confirmEmailChangeMutation.mutate({ email, token, userId });
@@ -138,12 +143,12 @@ function RequestPasswordReset() {
             <Spinner className="h-8 w-8" />
           </div>
         )}
-        {verificationStatus && !showResendLink && (
+        {verificationStatus && countdown > 0 && (
           <p className="text-text-secondary text-center text-lg">
-            {localize('com_auth_email_verification_close_window')}
+            {localize('com_auth_email_verification_redirecting', { 0: countdown.toString() })}
           </p>
         )}
-        {verificationStatus && showResendLink && (
+        {verificationStatus && showResendLink && countdown === 0 && (
           <p className="text-text-secondary text-center text-lg">
             {localize('com_auth_email_verification_resend_prompt')}
             <Button

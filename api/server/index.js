@@ -69,11 +69,6 @@ const {
   waitForKeyvRedisClient,
   warnOnUnreachableDeliveryPaths,
   createCodeApiUploadRegistry,
-  startSurveilReconciler,
-  createOpenRouterClientFromEnv,
-  resolveSurveilConfig,
-  envManagementKeyExpiryWarning,
-  createLandingHandler,
   createRequestSanitizer,
   reportEndpointOverrides,
 } = require('@librechat/api');
@@ -255,17 +250,6 @@ const startServer = async () => {
   });
   configureAgentEventRuntime(appConfig?.endpoints?.agents?.eventDriven);
   warnOnUnreachableDeliveryPaths(appConfig);
-  const surveilConfig = resolveSurveilConfig(appConfig?.surveil);
-  const surveilKeyWarning = envManagementKeyExpiryWarning(surveilConfig.mgmtKeyWarnDays);
-  if (surveilKeyWarning) {
-    logger.warn(`[Surveil] ${surveilKeyWarning.message}`);
-  }
-  startSurveilReconciler({
-    db: agentEventMethods,
-    client: createOpenRouterClientFromEnv(),
-    config: surveilConfig,
-    logger,
-  });
   initializeFileStorage(appConfig);
   const projectRoot = path.resolve(__dirname, '../..');
   // Plugin hooks execute only when the operator opts in via DEPLOYMENT_PLUGIN_HOOKS;
@@ -371,11 +355,6 @@ const startServer = async () => {
     res.send(updatedIndexHtml);
   };
 
-  /* The standalone landing page ships beside the SPA shell. */
-  const sendLandingPage = createLandingHandler({
-    landingFile: path.join(appConfig.paths.dist, 'home.html'),
-  });
-
   app.get('/health', (_req, res) => res.status(200).send('OK'));
   app.get('/livez', (_req, res) => res.status(200).send('OK'));
   app.get(
@@ -392,8 +371,6 @@ const startServer = async () => {
   app.use('/api/agents/chat', agentStartupIngressMiddleware);
   app.use(metricsMiddleware);
   app.use(noIndex);
-  /* Capture the raw Stripe webhook body before the global JSON parser consumes it. */
-  app.use('/api/surveil/stripe/webhook', express.raw({ type: 'application/json' }));
   app.use(excludeRumBodyParser(express.json({ limit: '3mb' })));
   app.use(excludeRumBodyParser(express.urlencoded({ extended: true, limit: '3mb' })));
   app.use(handleJsonParseError);
@@ -508,7 +485,6 @@ const startServer = async () => {
   app.use('/api/tags', routes.tags);
   app.use('/api/mcp', routes.mcp);
   app.use('/api/rum', routes.rum);
-  app.use('/api/surveil', routes.surveil);
 
   app.use('/metrics', metricsRouter);
 
@@ -516,9 +492,6 @@ const startServer = async () => {
 
   /** 404 for unmatched API routes */
   app.use('/api', apiNotFound);
-
-  /** Landing page for visitors without a session; signed-in callers fall through to the SPA. */
-  app.get('/', optionalJwtAuth, sendLandingPage);
 
   /** SPA fallback - serve index.html for all unmatched routes */
   app.use(createSpaFallback(sendIndexHtml));

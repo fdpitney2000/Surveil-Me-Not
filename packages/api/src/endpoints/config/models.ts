@@ -6,18 +6,14 @@ import {
   extractEnvVariable,
   normalizeEndpointName,
 } from 'librechat-data-provider';
-import type { TModelsConfig, TEndpoint, TSurveilConfig } from 'librechat-data-provider';
-import type { AppConfig, ISurveilSubscription } from '@librechat/data-schemas';
+import type { TModelsConfig, TEndpoint } from 'librechat-data-provider';
+import type { AppConfig } from '@librechat/data-schemas';
 import type { ServerRequest, GetUserKeyValuesFunction, UserKeyValues } from '~/types';
 import type { FetchModelsParams } from '~/endpoints/models';
 import type { GetAppConfigOptions } from '~/app/service';
 import { fetchModels as defaultFetchModels } from '~/endpoints/models';
 import { isServedCustomEndpoint } from '~/endpoints/custom/config';
 import { getTokenConfigKey } from '~/endpoints/custom/initialize';
-import { isSurveilTierEndpoint, resolveSurveilConfig } from '~/surveil/config';
-import { isStoredFreeKey } from '~/surveil/free-tier';
-import { isSubscriptionUsable } from '~/surveil/reconciler';
-import { DEFAULT_FREE_TIER_PINNED_MODEL, FREE_TIER_PREVIEW_MODELS } from '~/surveil/free-models';
 import { getAppConfigOptionsFromUser } from '~/app/service';
 
 /**
@@ -86,32 +82,11 @@ interface ResolvedEndpoint {
 export interface LoadConfigModelsDeps {
   getAppConfig: (params: GetAppConfigOptions) => Promise<AppConfig>;
   getUserKeyValues: GetUserKeyValuesFunction;
-  /** Optional subscription lookup; when present, free-tier filtering is subscription-based. */
-  getSurveilSubscriptionByUser?: (
-    userId: string,
-  ) => Promise<ISurveilSubscription | null>;
   fetchModels?: (params: FetchModelsParams) => Promise<string[]>;
 }
 
-const SURVEIL_FREE_MODEL_IDS = new Set([
-  /** OpenRouter free models that predate the `:free` suffix convention. */
-  'stealth/crouton-alpha',
-  'google/lyria-3-pro-preview',
-  'google/lyria-3-clip-preview',
-  'openrouter/free',
-]);
-
-function isSurveilFreeModel(model: string): boolean {
-  return model.endsWith(':free') || SURVEIL_FREE_MODEL_IDS.has(model);
-}
-
 export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
-  const {
-    getAppConfig,
-    getUserKeyValues,
-    getSurveilSubscriptionByUser,
-    fetchModels = defaultFetchModels,
-  } = deps;
+  const { getAppConfig, getUserKeyValues, fetchModels = defaultFetchModels } = deps;
 
   return async function loadConfigModels(req: ServerRequest): Promise<TModelsConfig> {
     const appConfig = req.config ?? (await getAppConfig(getAppConfigOptionsFromUser(req.user)));
@@ -120,29 +95,6 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
     }
 
     const modelsConfig: TModelsConfig = {};
-    const surveilConfig = resolveSurveilConfig(
-      appConfig.surveil as Partial<TSurveilConfig> | undefined,
-    );
-    let hasPaidAccess = false;
-    const subscriptionKnown = Boolean(req.user?.id && getSurveilSubscriptionByUser);
-    if (subscriptionKnown && getSurveilSubscriptionByUser && req.user?.id) {
-      try {
-        hasPaidAccess = isSubscriptionUsable(
-          await getSurveilSubscriptionByUser(req.user.id),
-          new Date(),
-        );
-      } catch (error) {
-        logger.warn('[loadConfigModels] Failed to load Surveil subscription:', error);
-        /** Fail closed: an unknown subscription must not expose the paid catalog. */
-        hasPaidAccess = false;
-      }
-    }
-    const freeTierPolicy = {
-      maxModels: surveilConfig.freeTierMaxModels,
-      maxOutputPricePerMillionUsd: surveilConfig.freeTierMaxOutputPricePerMillionUsd,
-      maxAgeDays: surveilConfig.freeTierMaxAgeDays,
-      pinnedModel: surveilConfig.freeTierPinnedModel,
-    };
     const azureConfig = appConfig.endpoints?.[EModelEndpoint.azureOpenAI];
     const { modelNames } = azureConfig ?? {};
 
@@ -237,27 +189,6 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
       }
     }
 
-    const catalogKey = process.env.OPENROUTER_MANAGEMENT_KEY?.trim();
-    if (catalogKey) {
-      for (const entry of userKeyEndpoints) {
-        const values = userKeyMap.get(entry.name);
-        if (
-          isSurveilTierEndpoint(
-            appConfig.surveil as Partial<TSurveilConfig> | undefined,
-            entry.name,
-          ) &&
-          (!hasPaidAccess || !values?.apiKey)
-        ) {
-          /**
-           * A user without usable paid access is on the subsidized tier even if an old
-           * managed key remains in the encrypted store. Use the server-side management key
-           * for display and mark the catalog free; the stale key is replaced on first chat.
-           */
-          userKeyMap.set(entry.name, { apiKey: catalogKey, surveilFree: true });
-        }
-      }
-    }
-
     for (const {
       name,
       endpoint,
@@ -271,12 +202,7 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
       // endpoints that happen to share the same baseURL+apiKey but configure
       // different (potentially user-bound) headers don't reuse each other's
       // fetched model list within the same request.
-      const tier = surveilConfig.tiers.find((candidate) => candidate.endpoint === name);
-      const freeAccess =
-        !!tier &&
-        (subscriptionKnown ? !hasPaidAccess : isStoredFreeKey(userKeyMap.get(name)));
-      const freeCatalog = freeAccess && tier?.tier === 1;
-      const uniqueKey = `${BASE_URL}__${API_KEY}__${headersFingerprint(endpointHeaders)}__free=${freeCatalog}`;
+      const uniqueKey = `${BASE_URL}__${API_KEY}__${headersFingerprint(endpointHeaders)}`;
 
       if (models?.fetch && !apiKeyIsUserProvided && !baseURLIsUserProvided) {
         if (!fetchPromisesMap[uniqueKey]) {
@@ -296,8 +222,6 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
             direct: endpoint.directEndpoint,
             userIdQuery: models.userIdQuery,
             tokenKey,
-            surveilFree: freeCatalog,
-            freeTierPolicy,
           });
         }
         uniqueKeyToEndpointsMap[uniqueKey] = uniqueKeyToEndpointsMap[uniqueKey] || [];
@@ -343,8 +267,6 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
                 skipCache: true,
                 /** Fetched with the user's key/URL — always user-scoped */
                 tokenKey: getTokenConfigKey(endpoint, name, req.user?.id ?? '', tenantId),
-                surveilFree: freeCatalog,
-                freeTierPolicy,
               });
             })();
           uniqueKeyToEndpointsMap[userFetchKey] = uniqueKeyToEndpointsMap[userFetchKey] || [];
@@ -377,34 +299,7 @@ export function createLoadConfigModels(deps: LoadConfigModelsDeps) {
         const defaults = (endpoint.models?.default ?? []).map((m) =>
           typeof m === 'string' ? m : m.name,
         );
-        const tier = surveilConfig.tiers.find((candidate) => candidate.endpoint === name);
-        const freeAccess =
-          !!tier &&
-          (subscriptionKnown ? !hasPaidAccess : isStoredFreeKey(userKeyMap.get(name)));
-        const freeCatalog = freeAccess && tier?.tier === 1;
-        const previewCatalog = freeAccess && tier?.tier !== 1;
-        /**
-         * Free variants are never advertised in Surveil tier pickers. The subsidized
-         * free tier uses the policy-filtered paid catalog; paid tiers keep the paid
-         * catalog visible and never offer a model that bypasses the privacy promise.
-         */
-        const visibleDefaults =
-          tier != null ? defaults.filter((model) => !isSurveilFreeModel(model)) : defaults;
-        const visibleModels =
-          tier != null
-            ? (modelData ?? []).filter((model) => !isSurveilFreeModel(model))
-            : modelData;
-        modelsConfig[name] = freeCatalog
-          ? visibleModels.length > 0
-            ? visibleModels
-            : [surveilConfig.freeTierPinnedModel || DEFAULT_FREE_TIER_PINNED_MODEL]
-          : previewCatalog
-            ? visibleModels
-                .filter((model) => !model.endsWith(':batch'))
-                .slice(0, FREE_TIER_PREVIEW_MODELS)
-            : !visibleModels?.length
-              ? visibleDefaults
-              : visibleModels;
+        modelsConfig[name] = !modelData?.length ? defaults : modelData;
       }
 
       /** A shared fetch caches token config under one endpoint's tokenKey;

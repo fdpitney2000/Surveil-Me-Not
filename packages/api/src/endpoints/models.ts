@@ -22,89 +22,9 @@ import {
 } from '~/utils';
 import { getModelCacheTokenConfigKey, isScopedTokenConfigKey } from '~/endpoints/keys';
 import { createSSRFSafeAgents, validateEndpointURL } from '~/auth';
-import {
-  DEFAULT_FREE_MODEL_POLICY,
-  selectFreeTierModels,
-  type FreeModelPolicy,
-} from '~/surveil/free-models';
 import { standardCache, tokenConfigCache } from '~/cache';
 
 type SSRFSafeAgents = ReturnType<typeof createSSRFSafeAgents>;
-
-type OpenRouterCatalogEntry = {
-  id?: string;
-  context_length?: number;
-  created?: number;
-  pricing?: Record<string, string>;
-  supported_parameters?: string[];
-  architecture?: {
-    modality?: string;
-    output_modalities?: string[];
-  };
-};
-
-/** OpenRouter's `/models` endpoint is the only catalog with architecture metadata. */
-function isOpenRouterBaseURL(baseURL?: string | null): boolean {
-  if (!baseURL) return false;
-  try {
-    const hostname = new URL(baseURL).hostname;
-    return hostname === 'openrouter.ai' || hostname.endsWith('.openrouter.ai');
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The chat selector should only offer models that produce text. Image, audio,
- * video, and embedding/rerank models are valid OpenRouter APIs, but they do not
- * fit this chat surface and can fail with provider rate/spend errors when sent
- * through the chat completion path.
- */
-function isTextChatCatalogModel(model: OpenRouterCatalogEntry): boolean {
-  /** OpenRouter's `openrouter/*` entries are meta-routers, not concrete
-   *  models; they can route unpredictably or be unavailable to the free key. */
-  if (model.id?.startsWith('openrouter/')) {
-    return false;
-  }
-
-  /** Auto/router entries use sentinel prices (for example -1) and are not
-   *  concrete free chat models; they can also be unavailable to the free key. */
-  if (
-    Number(model.pricing?.prompt) < 0 ||
-    Number(model.pricing?.completion) < 0
-  ) {
-    return false;
-  }
-
-  const outputModalities = model.architecture?.output_modalities;
-  if (Array.isArray(outputModalities) && outputModalities.length > 0) {
-    return outputModalities.length === 1 && outputModalities[0] === 'text';
-  }
-
-  const modality = model.architecture?.modality;
-  if (typeof modality === 'string' && modality.includes('->')) {
-    const outputs = modality.split('->').pop()?.split('+') ?? [];
-    return outputs.length === 1 && outputs[0] === 'text';
-  }
-
-  // Older/custom catalogs may omit architecture metadata; exclude obvious non-chat ids.
-  return !/(?:^|[/:_-])(embedding|embed|rerank|moderation|tts|whisper|image|video|audio)(?:$|[/:_-])/i.test(
-    model.id ?? '',
-  );
-}
-
-/**
- * OpenRouter exposes context length and creation time, but not a quality or
- * popularity score. Use context window as the capability/size proxy and newest
- * as the tie-breaker so the most capable chat models surface first.
- */
-function sortOpenRouterCatalog(models: OpenRouterCatalogEntry[]): OpenRouterCatalogEntry[] {
-  return [...models].sort((a, b) => {
-    const contextDiff = (b.context_length ?? 0) - (a.context_length ?? 0);
-    if (contextDiff !== 0) return contextDiff;
-    return (b.created ?? 0) - (a.created ?? 0);
-  });
-}
 
 export interface FetchModelsParams {
   /** User ID for API requests */
@@ -135,10 +55,6 @@ export interface FetchModelsParams {
   userObject?: Partial<IUser>;
   /** Skip MODEL_QUERIES cache (e.g., for user-provided keys) */
   skipCache?: boolean;
-  /** Restrict the OpenRouter catalog to the subsidized free-tier policy. */
-  surveilFree?: boolean;
-  /** Policy used when `surveilFree` is true. */
-  freeTierPolicy?: FreeModelPolicy;
 }
 
 function applyUserProvidedBaseURLProtection(
@@ -250,8 +166,6 @@ export async function fetchModels({
   headers,
   userObject,
   skipCache = false,
-  surveilFree = false,
-  freeTierPolicy = DEFAULT_FREE_MODEL_POLICY,
 }: FetchModelsParams): Promise<string[]> {
   let models: string[] = [];
   const baseURL = direct ? extractBaseURL(_baseURL ?? '') : _baseURL;
@@ -278,9 +192,7 @@ export async function fetchModels({
   // and `userObject` are supplied, since that's the signal the caller is
   // resolving headers against a specific user's identity.
   const hasUserScopedHeaders = !!headers && Object.keys(headers).length > 0 && !!userObject;
-  /** Free-tier lists are policy-derived and user-scoped; bypass the shared catalog cache. */
-  const shouldCache =
-    !surveilFree && !skipCache && !(userIdQuery && user) && !hasUserScopedHeaders;
+  const shouldCache = !skipCache && !(userIdQuery && user) && !hasUserScopedHeaders;
   const cacheKey = shouldCache ? modelsCacheKey(baseURL ?? '', apiKey) : '';
   const modelsCache = shouldCache ? standardCache(CacheKeys.MODEL_QUERIES) : null;
   if (modelsCache && cacheKey) {
@@ -386,16 +298,7 @@ export async function fetchModels({
         await cache.set(getModelCacheTokenConfigKey(cacheKey), endpointTokenConfig);
       }
     }
-
-    /** Filter and rank only on OpenRouter; other OpenAI-compatible gateways may
-     *  omit architecture metadata or expose their own catalog semantics. */
-    const catalog = Array.isArray(input?.data) ? (input.data as OpenRouterCatalogEntry[]) : [];
-    const visibleCatalog = isOpenRouterBaseURL(baseURL)
-      ? surveilFree
-        ? selectFreeTierModels(catalog, freeTierPolicy)
-        : sortOpenRouterCatalog(catalog.filter(isTextChatCatalogModel))
-      : catalog;
-    models = visibleCatalog.map((item) => item.id).filter((id): id is string => !!id);
+    models = input.data.map((item: { id: string }) => item.id);
   } catch (error) {
     const logMessage = `Failed to fetch models from ${azure ? 'Azure ' : ''}${name} API`;
     logAxiosError({ message: logMessage, error: error as Error });

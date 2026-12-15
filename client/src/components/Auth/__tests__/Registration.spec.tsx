@@ -131,9 +131,6 @@ test('renders registration form', () => {
   expect(getByText(/Create your account/i)).toBeInTheDocument();
   expect(getByRole('textbox', { name: /Full name/i })).toHaveClass('h-theme-auth-field');
   expect(getByRole('form', { name: /Registration form/i })).toBeVisible();
-  expect(getByText(/Sign up to help test!/i)).toBeInTheDocument();
-  expect(getByText(/4242 4242 4242 4242/)).toBeInTheDocument();
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   expect(getByRole('textbox', { name: /Username/i })).toBeInTheDocument();
   expect(getByRole('textbox', { name: /Email/i })).toBeInTheDocument();
   expect(getByTestId('password')).toBeInTheDocument();

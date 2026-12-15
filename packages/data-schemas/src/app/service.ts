@@ -201,7 +201,6 @@ export const AppService = async (params?: {
   const actions = config.actions;
   const registration = config.registration ?? configDefaults.registration;
   const emailChange = config.emailChange;
-  const surveil = config.surveil;
   const interfaceConfig = await loadDefaultInterface({ config, configDefaults });
   const projects = chatProjectsConfigSchema.parse(config.projects ?? {});
   const turnstileConfig = loadTurnstileConfig(config, configDefaults);
@@ -232,7 +231,6 @@ export const AppService = async (params?: {
     projects,
     registration,
     emailChange,
-    surveil,
     passkeys: config.passkeys,
     transactions,
     filteredTools,

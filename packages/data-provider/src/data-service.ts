@@ -1,12 +1,5 @@
 import type { AxiosResponse } from 'axios';
 import type {
-  TSurveilCredits,
-  TSurveilPricingResponse,
-  TSurveilCheckoutRequest,
-  TSurveilCheckoutResponse,
-  TSurveilPortalResponse,
-} from './surveil';
-import type {
   TTracePage,
   TTracePageParams,
   TTraceAvailability,
@@ -359,33 +352,6 @@ export function updateUserPreferences(
 
 export function getUserBalance(): Promise<t.TBalanceResponse> {
   return request.get(endpoints.balance());
-}
-
-/* Surveil-Me-Not subscriptions and credits */
-export function getSurveilCredits(): Promise<TSurveilCredits> {
-  return request.get(endpoints.surveilCredits());
-}
-
-export function refreshSurveilCredits(): Promise<TSurveilCredits> {
-  return request.post(endpoints.surveilCreditsRefresh());
-}
-
-export function getSurveilPricing(): Promise<TSurveilPricingResponse> {
-  return request.get(endpoints.surveilPricing());
-}
-
-export function refreshSurveilPricing(): Promise<TSurveilPricingResponse> {
-  return request.post(endpoints.surveilPricingRefresh());
-}
-
-export function createSurveilCheckout(
-  payload: TSurveilCheckoutRequest,
-): Promise<TSurveilCheckoutResponse> {
-  return request.post(endpoints.surveilCheckout(), payload);
-}
-
-export function createSurveilPortal(): Promise<TSurveilPortalResponse> {
-  return request.post(endpoints.surveilPortal());
 }
 
 export const login = (payload: t.TLoginUser): Promise<t.TLoginResponse> => {

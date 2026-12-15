@@ -13,7 +13,6 @@ import { lazyWithRecovery } from '~/lib/assets/lazy';
 import { useLocalize } from '~/hooks';
 
 const AccountSettings = lazyWithRecovery(() => import('~/components/Nav/AccountSettings'));
-const CreditsWidget = lazyWithRecovery(() => import('~/components/Surveil/CreditsWidget'));
 
 const NewChatButton = memo(function NewChatButton({
   setActive,
@@ -195,12 +194,7 @@ function ExpandedPanel({
         ))}
       </div>
 
-      <div className="mt-auto flex flex-col gap-2">
-        {expanded !== false && (
-          <Suspense fallback={null}>
-            <CreditsWidget />
-          </Suspense>
-        )}
+      <div className="mt-auto">
         <Suspense fallback={<Skeleton className="h-9 w-9 rounded-lg" />}>
           <AccountSettings collapsed />
         </Suspense>

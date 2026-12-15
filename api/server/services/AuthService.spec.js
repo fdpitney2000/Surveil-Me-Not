@@ -72,7 +72,6 @@ jest.mock(
         getAppConfig({ skipRuntimeAugmentation: true, failClosed: true }),
       ),
       commitPasswordReset: jest.fn(),
-      provisionUserOnRegistration: jest.fn(async () => ({ provisioned: false, skipped: true })),
       createOpenIDSessionIdentity: jest.fn(
         ({ user, userId, openidSubject, tenantId, openidIssuer }) => {
           const normalize = (value) => {
@@ -185,7 +184,6 @@ let setAuthTokens;
 let setCloudFrontAuthCookies;
 let verifyEmail;
 let commitPasswordReset;
-let provisionUserOnRegistration;
 
 jest.isolateModules(() => {
   ({
@@ -194,7 +192,6 @@ jest.isolateModules(() => {
     resolveAppConfigForUser,
     resolvePreAuthAppConfig,
     commitPasswordReset,
-    provisionUserOnRegistration,
     setRefreshTokenCookie,
     setOpenIDMarkerCookies,
     setLocalSessionCookies,
@@ -735,24 +732,6 @@ describe('registerUser', () => {
     countUsers.mockResolvedValue(1);
     createUser.mockResolvedValue({ _id: 'new-user-id' });
     updateUser.mockResolvedValue({ _id: 'new-user-id' });
-  });
-
-  it('provisions Surveil keys for the newly created user (best effort)', async () => {
-    const result = await registerUser(registrationPayload);
-
-    expect(result.status).toBe(200);
-    expect(provisionUserOnRegistration).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'new-user-id' }),
-    );
-  });
-
-  it('keeps the account when Surveil provisioning throws unexpectedly', async () => {
-    provisionUserOnRegistration.mockRejectedValueOnce(new Error('unexpected'));
-
-    const result = await registerUser(registrationPayload);
-
-    expect(result.status).toBe(200);
-    expect(require('~/models').deleteUserById).not.toHaveBeenCalled();
   });
 
   it('ignores provider values from the public registration payload', async () => {

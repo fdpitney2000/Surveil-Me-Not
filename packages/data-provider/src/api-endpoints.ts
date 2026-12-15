@@ -47,14 +47,6 @@ export const userPreferences = () => `${user()}/preferences`;
 
 export const balance = () => `${BASE_URL}/api/balance`;
 
-/* Surveil-Me-Not subscriptions and credits */
-export const surveilCredits = () => `${BASE_URL}/api/surveil/credits`;
-export const surveilCreditsRefresh = () => `${BASE_URL}/api/surveil/credits/refresh`;
-export const surveilPricing = () => `${BASE_URL}/api/surveil/pricing`;
-export const surveilPricingRefresh = () => `${BASE_URL}/api/surveil/pricing/refresh`;
-export const surveilCheckout = () => `${BASE_URL}/api/surveil/checkout`;
-export const surveilPortal = () => `${BASE_URL}/api/surveil/portal`;
-
 export const userPlugins = () => `${BASE_URL}/api/user/plugins`;
 
 export const deleteUser = () => `${BASE_URL}/api/user/delete`;

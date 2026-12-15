@@ -1,7 +1,6 @@
 import { ProviderId } from 'librechat-data-provider';
 import { render, screen } from '@testing-library/react';
 import type { TEndpointsConfig } from 'librechat-data-provider';
-import type { SurveilModelAccess } from '~/components/Surveil/modelAccess';
 import type { Endpoint, SelectedValues } from '~/common';
 import { EndpointModelItem } from '../EndpointModelItem';
 
@@ -35,20 +34,6 @@ jest.mock('~/hooks', () => ({
   useLocalize: () => (key: string) => key,
 }));
 
-const unlockedAccess: SurveilModelAccess = {
-  isSurveilEndpoint: () => false,
-  hasActiveSubscription: false,
-  isFreeModel: () => false,
-  isLocked: () => false,
-  sortForEndpoint: (_endpoint: string, modelIds: string[]) => modelIds,
-};
-
-let mockSurveilAccess: SurveilModelAccess = unlockedAccess;
-
-jest.mock('~/components/Surveil/modelAccess', () => ({
-  useSurveilModelAccess: () => mockSurveilAccess,
-}));
-
 jest.mock('~/components/Chat/Menus/Endpoints/useActiveItem', () => ({
   __esModule: true,
   default: () => ({ ref: { current: null }, isActive: false }),
@@ -76,40 +61,6 @@ const baseEndpoint: Endpoint = {
 describe('EndpointModelItem', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSurveilAccess = unlockedAccess;
-  });
-
-  it('blocks selection and marks the row when the model is locked (no subscription)', () => {
-    mockSelectedValues = { endpoint: 'anthropic', model: '', modelSpec: '' };
-    mockSurveilAccess = {
-      ...mockSurveilAccess,
-      isSurveilEndpoint: (value: string) => value === 'anthropic',
-      isLocked: () => true,
-    };
-    renderItem();
-
-    const menuItem = screen.getByRole('menuitem');
-    expect(menuItem).toHaveAttribute('aria-disabled', 'true');
-    expect(menuItem.className).toContain('cursor-not-allowed');
-
-    menuItem.click();
-    expect(mockHandleSelectModel).not.toHaveBeenCalled();
-  });
-
-  it('labels free tier models and keeps them selectable without a subscription', () => {
-    mockSelectedValues = { endpoint: 'anthropic', model: '', modelSpec: '' };
-    mockSurveilAccess = {
-      ...mockSurveilAccess,
-      isSurveilEndpoint: (value: string) => value === 'anthropic',
-      isFreeModel: () => true,
-      isLocked: () => false,
-    };
-    renderItem();
-
-    expect(screen.getByText('com_surveil_free_model')).toBeInTheDocument();
-
-    screen.getByRole('menuitem').click();
-    expect(mockHandleSelectModel).toHaveBeenCalledWith(baseEndpoint, 'claude-opus-4-6');
   });
 
   it('renders checkmark when model and endpoint match with no active spec', () => {

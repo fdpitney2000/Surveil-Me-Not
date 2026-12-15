@@ -1,5 +1,4 @@
 import { ErrorTypes, EModelEndpoint, mapModelToAzureConfig } from 'librechat-data-provider';
-import type { TSurveilConfig } from 'librechat-data-provider';
 import type {
   InitializeResultBase,
   OpenAIConfigOptions,
@@ -14,15 +13,6 @@ import {
   getAzureCredentials,
 } from '~/utils';
 import { resolveModelTransportTimeouts } from '~/agents/config';
-import { isSurveilTierEndpoint, resolveSurveilConfig } from '~/surveil/config';
-import { SurveilError, SurveilErrorCodes } from '~/surveil/errors';
-import {
-  assertFreeTierAvailable,
-  ensureFreeTierKey,
-  hasPaidSurveilAccess,
-  isStoredFreeKey,
-} from '~/surveil/free-tier';
-import { createOpenRouterClientFromEnv } from '~/surveil/openrouter/client';
 import { getOpenAIEndpointParameters } from './parameters';
 import { resolveEndpointRuntime } from '~/types';
 import { validateEndpointURL } from '~/auth';
@@ -88,89 +78,17 @@ export async function initializeOpenAI(
   const needsUserKey = userProvidesKey && !mappedAzureConfig;
   const needsUserURL = userProvidesURL && !mappedAzureConfig?.baseURL;
 
-  let userValues: (UserKeyValues & { surveilFree?: boolean }) | null = null;
+  let userValues: UserKeyValues | null = null;
   if (expiresAt && (needsUserKey || needsUserURL)) {
     checkUserKeyExpiry(expiresAt, endpoint);
   }
   if (needsUserKey || needsUserURL) {
-    try {
-      userValues = await db.getUserKeyValues({ userId: user?.id ?? '', name: endpoint });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (
-        !message.includes(ErrorTypes.NO_USER_KEY) &&
-        !message.includes(ErrorTypes.INVALID_USER_KEY)
-      ) {
-        throw error;
-      }
-      /** No stored key is the normal first-request free-tier state. */
-      userValues = null;
-    }
+    userValues = await db.getUserKeyValues({ userId: user?.id ?? '', name: endpoint });
   }
 
   let apiKey = userProvidesKey
     ? userValues?.apiKey
     : credentials[endpoint as keyof typeof credentials];
-  /**
-   * Surveil tier endpoints use a user-provided key slot. A signed-up user without a
-   * subscription has no managed key, so provision a per-user $2/month key assigned to the
-   * free guardrail. The key never leaves the server.
-   *
-   * The Agents controller resolves the provider as `openai`/`custom` and keeps the
-   * public tier name on the request body, so check both places.
-   */
-  const surveilConfig = resolveSurveilConfig(
-    appConfig?.surveil as Partial<TSurveilConfig> | undefined,
-  );
-  const tierEndpoint = [endpoint, requestBody?.endpoint].find(
-    (candidate): candidate is string =>
-      typeof candidate === 'string' &&
-      isSurveilTierEndpoint(appConfig?.surveil as Partial<TSurveilConfig> | undefined, candidate),
-  );
-  const paidAccess = tierEndpoint
-    ? await hasPaidSurveilAccess(
-        db as unknown as import('~/surveil/free-tier').SurveilAccessDb,
-        user?.id,
-      )
-    : true;
-  const surveilTier = tierEndpoint
-    ? surveilConfig.tiers.find((tier) => tier.endpoint === tierEndpoint)
-    : undefined;
-
-  /** Higher privacy tiers require a paid subscription; the subsidized free
-   *  catalog is only valid on Max Model Selection. */
-  if (user?.id && surveilTier && !paidAccess && surveilTier.tier !== 1) {
-    throw new SurveilError(
-      SurveilErrorCodes.NO_SUBSCRIPTION,
-      'This privacy tier requires a paid subscription.',
-      403,
-    );
-  }
-
-  if (
-    tierEndpoint &&
-    user?.id &&
-    !paidAccess &&
-    (!userValues?.apiKey || !isStoredFreeKey(userValues))
-  ) {
-    const client = createOpenRouterClientFromEnv();
-    if (client) {
-      const free = await ensureFreeTierKey({
-        client,
-        db: db as unknown as import('~/surveil/provision').SurveilKeyStore,
-        userId: user.id,
-        config: surveilConfig,
-      });
-      userValues = { apiKey: free.apiKey, surveilFree: true };
-      apiKey = free.apiKey;
-    }
-  }
-  if (tierEndpoint && !paidAccess && isStoredFreeKey(userValues)) {
-    const client = createOpenRouterClientFromEnv();
-    if (client) {
-      await assertFreeTierAvailable({ client, config: surveilConfig });
-    }
-  }
   const baseURL = userProvidesURL ? userValues?.baseURL : configuredBaseURL;
 
   const clientOptions: OpenAIConfigOptions = {

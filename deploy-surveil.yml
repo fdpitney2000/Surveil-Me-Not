@@ -1,17 +1,41 @@
-# Single-file deployment stack for Surveil-Me-Not.
+# Single-file open-source deployment stack for Surveil-Me-Not (Sidecar Portal Architecture).
 #
-# Merges docker-compose.yml + docker-compose.override.yml into one file a VPS can
-# point at directly. Unlike the stock LibreChat compose, `api` is BUILT FROM THIS
-# REPOSITORY (Dockerfile, target `node`), so the Surveil Me Not landing page,
-# branding and privacy features are included instead of the upstream image.
+# Services:
+#   - `portal`      (sibling checkout ../surveil-portal): Landing, WorkOS AuthKit + OIDC IdP,
+#                   live Stripe billing, Account Portal, Public Admin/Support Panel (:4000),
+#                   and internal-only Privacy LLM & RAG Gateway (:4001).
+#   - `api`         (this thin LibreChat fork): Chat SPA + API (:3080, internal only — never exposed publicly).
+#   - `mongodb`     (shared engine, TWO separate databases: `LibreChat` and `surveil_portal`).
+#   - `meilisearch` (local conversation search).
+#   - `caddy`       (--profile proxy): TLS + open-source Caddyfile (`surveil-me-not.com` & `chat.surveil-me-not.com`).
+#   - `vectordb` + `rag_api` (--profile rag): paid-only per-user OpenRouter-billed RAG wrapper.
 #
-#   docker compose -f deploy-surveil.yml up -d --build                    # app on :3080
-#   docker compose -f deploy-surveil.yml --profile proxy up -d --build    # + Caddy TLS
-#   docker compose -f deploy-surveil.yml --profile admin up -d            # + admin panel
-#
-# Create `.env` first — see the deployment notes in the project README / chat.
+#   docker compose -p surveil -f deploy-surveil.yml --profile proxy up -d --build
+#   docker compose -p surveil -f deploy-surveil.yml --profile proxy --profile rag up -d --build
 
 services:
+  portal:
+    image: surveil-portal-local
+    container_name: surveil-portal
+    build:
+      context: ${SURVEIL_PORTAL_DIR:-../surveil-portal}
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - mongodb
+    env_file:
+      - ${SURVEIL_PORTAL_DIR:-../surveil-portal}/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - GATEWAY_PORT=4001
+      - MONGO_URI=mongodb://mongodb:27017/surveil_portal
+      - LIBRECHAT_INTERNAL_URL=http://api:${PORT:-3080}
+    # Bind only loopback for local dev inspection; Caddy proxies :4000 over the Docker bridge,
+    # and internal gateway :4001 is NEVER exposed to the host or Caddy.
+    ports:
+      - "127.0.0.1:${PORTAL_LOCAL_PORT:-4000}:4000"
+
   api:
     image: surveil-me-not-local
     container_name: surveil-api
@@ -19,11 +43,13 @@ services:
       context: .
       target: node
     restart: always
+    # Loopback-only binding prevents bypassing Caddy/Cloudflare via public port 3080.
     ports:
-      - "${PORT:-3080}:${PORT:-3080}"
+      - "127.0.0.1:${PORT:-3080}:${PORT:-3080}"
     depends_on:
       - mongodb
       - meilisearch
+      - portal
     env_file:
       - .env
     extra_hosts:
@@ -38,17 +64,15 @@ services:
       - PROXY=${PROXY:-}
       - HTTP_PROXY=${HTTP_PROXY:-}
       - HTTPS_PROXY=${HTTPS_PROXY:-}
-      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,::1},${no_proxy:-},mongodb,surveil-mongodb,meilisearch,surveil-meilisearch,rag_api,surveil-rag_api,vectordb,surveil-vectordb,host.docker.internal
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,::1},${no_proxy:-},portal,surveil-portal,mongodb,surveil-mongodb,meilisearch,surveil-meilisearch,rag_api,surveil-rag_api,vectordb,surveil-vectordb,host.docker.internal
       - http_proxy=${http_proxy:-}
       - https_proxy=${https_proxy:-}
-      - no_proxy=${no_proxy:-localhost,127.0.0.1,::1},${NO_PROXY:-},mongodb,surveil-mongodb,meilisearch,surveil-meilisearch,rag_api,surveil-rag_api,vectordb,surveil-vectordb,host.docker.internal
+      - no_proxy=${no_proxy:-localhost,127.0.0.1,::1},${NO_PROXY:-},portal,surveil-portal,mongodb,surveil-mongodb,meilisearch,surveil-meilisearch,rag_api,surveil-rag_api,vectordb,surveil-vectordb,host.docker.internal
     volumes:
       - type: bind
         source: ./.env
         target: /app/.env
-      # .dockerignore excludes librechat* from the image; the tier endpoints and the
-      # surveil config live in this file, so it must be mounted or the app boots
-      # without them (no tiers, no credits widget, no checkout).
+      # .dockerignore excludes librechat* from the image; mount read-only so tiers & webSearch load.
       - ./librechat.yaml:/app/librechat.yaml:ro
       - ./images:/app/client/public/images
       - ./uploads:/app/uploads
@@ -60,10 +84,8 @@ services:
     container_name: surveil-mongodb
     image: mongo:8.0.20
     restart: always
-    # Root by default (VPS, whose data-node is root-owned). On macOS the data-node is
-    # owned by the host user (the dev stack runs mongod as $UID), and virtiofs denies
-    # root access to those files -> mongod EPERM-loops. Set MONGO_UID/MONGO_GID in .env
-    # to the host user's ids (501/20 on the first Mac account) for local runs.
+    # Root by default (VPS, whose data-node is root-owned). Set MONGO_UID/MONGO_GID in .env
+    # to the host user's ids (501/20 on macOS) for local runs.
     user: '${MONGO_UID:-0}:${MONGO_GID:-0}'
     volumes:
       - ./data-node:/data/db
@@ -80,9 +102,8 @@ services:
     volumes:
       - ./meili_data_v1.35.1:/meili_data
 
-  # RAG/file-search services are disabled by default until an OPENAI_API_KEY is configured.
-  # Enable with `--profile rag` (and `--profile proxy` on the VPS); set
-  # RAG_API_URL=http://rag_api:8000 in .env when enabling them.
+  # Paid-only RAG/file-search services. Enable with `--profile rag`; set
+  # `RAG_API_URL=http://rag_api:8000` in .env and `interface.fileSearch: true` in librechat.yaml.
   vectordb:
     container_name: surveil-vectordb
     image: pgvector/pgvector:0.8.0-pg15-trixie
@@ -91,60 +112,53 @@ services:
     environment:
       POSTGRES_DB: mydatabase
       POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: mypassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mypassword}
     volumes:
       - pgdata2:/var/lib/postgresql/data
 
   rag_api:
     container_name: surveil-rag_api
-    image: registry.librechat.ai/librechat-ai/librechat-rag-api-dev-lite:latest
+    image: surveil-rag-wrapper-local
+    build:
+      context: ${SURVEIL_PORTAL_DIR:-../surveil-portal}/rag-wrapper
+      dockerfile: Dockerfile
     profiles: ['rag']
     restart: always
     depends_on:
       - vectordb
+      - portal
     environment:
       - DB_HOST=vectordb
       - RAG_PORT=${RAG_PORT:-8000}
+      - EMBEDDINGS_PROVIDER=openai
+      - EMBEDDINGS_MODEL=${RAG_EMBEDDINGS_MODEL:-openai/text-embedding-3-small}
+      - RAG_OPENAI_BASEURL=http://portal:4001/v1
+      - RAG_OPENAI_API_KEY=${SURVEIL_GATEWAY_SECRET}
     env_file:
       - .env
 
-  # Automatic HTTPS in front of the app. Enable with `--profile proxy` after
-  # setting DOMAIN in .env and pointing the domain's DNS at this server.
-  # Caddy obtains and renews the certificate; no Caddyfile needed.
+  # Automatic HTTPS in front of `surveil-me-not.com` (portal) and `chat.surveil-me-not.com` (api).
   caddy:
     container_name: surveil-caddy
     image: caddy:2-alpine
     dns:
-     - 1.1.1.1
-     - 8.8.8.8
+      - 1.1.1.1
+      - 8.8.8.8
     profiles: ['proxy']
     restart: always
     depends_on:
       - api
+      - portal
     ports:
       - "80:80"
       - "443:443"
-    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to api:3080
+    environment:
+      - DOMAIN=${DOMAIN:-surveil-me-not.com}
+      - CHAT_DOMAIN=${CHAT_DOMAIN:-chat.surveil-me-not.com}
     volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-
-  # Optional operator panel; not needed for the MVP. Enable with `--profile admin`.
-  admin-panel:
-    container_name: surveil-admin-panel
-    image: registry.librechat.ai/clickhouse/librechat-admin-panel:latest
-    profiles: ['admin']
-    restart: always
-    depends_on:
-      - api
-    ports:
-      - "${ADMIN_PANEL_PORT:-3000}:3000"
-    environment:
-      - PORT=3000
-      - SESSION_SECRET=${ADMIN_PANEL_SESSION_SECRET}
-      - API_SERVER_URL=http://api:${PORT:-3080}
-      - VITE_API_BASE_URL=${DOMAIN_CLIENT:-http://localhost:3080}
-      - SESSION_COOKIE_SECURE=${ADMIN_PANEL_SESSION_COOKIE_SECURE:-false}
 
 volumes:
   pgdata2:

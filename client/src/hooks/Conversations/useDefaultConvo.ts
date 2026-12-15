@@ -11,12 +11,7 @@ import type {
   TConversation,
   TPreset,
 } from 'librechat-data-provider';
-import {
-  getPreferredFreeModel,
-  isSurveilTierEndpoint,
-  applySurveilReasoningDefault,
-} from '~/utils/surveilModelDefaults';
-import { useGetEndpointsQuery, useGetStartupConfig, useSurveilCredits } from '~/data-provider';
+import { useGetEndpointsQuery, useGetStartupConfig } from '~/data-provider';
 import { getDefaultEndpoint, buildDefaultConvo } from '~/utils';
 
 type TDefaultConvo = {
@@ -32,8 +27,6 @@ const useDefaultConvo = () => {
   const { data: endpointsConfig = {} as TEndpointsConfig } = useGetEndpointsQuery();
   const { data: modelsConfig = {} as TModelsConfig } = useGetModelsQuery();
   const { data: startupConfig } = useGetStartupConfig();
-  const surveilEnabled = startupConfig?.surveil?.enabled === true;
-  const { data: surveilCredits } = useSurveilCredits({ enabled: surveilEnabled });
 
   const getDefaultConversation = useCallback(
     ({ conversation: _convo, preset, cleanInput, cleanOutput }: TDefaultConvo) => {
@@ -43,10 +36,6 @@ const useDefaultConvo = () => {
       });
 
       const models = modelsConfig[resolveModelCatalogKey(endpoint, modelsConfig)] || [];
-      const isSurveilTier = isSurveilTierEndpoint(endpoint, startupConfig?.surveil?.tiers);
-      const hasNoSubscription = surveilCredits == null || surveilCredits.status === 'none';
-      const preferredModel =
-        isSurveilTier && hasNoSubscription ? getPreferredFreeModel(models) : undefined;
       const conversation = { ..._convo };
       if (cleanInput === true) {
         for (const key in conversation) {
@@ -68,11 +57,7 @@ const useDefaultConvo = () => {
         lastConversationSetup: preset as TConversation,
         models,
         defaultParamsEndpoint,
-        preferredModel,
       });
-
-      /** The pinned DeepSeek model thinks by default; new Surveil chats open without thinking. */
-      applySurveilReasoningDefault(defaultConvo);
 
       /** Web search is on for new conversations unless the preset/previous state
        *  explicitly turned it off. The Parameters side panel reflects this value. */
@@ -96,13 +81,7 @@ const useDefaultConvo = () => {
 
       return defaultConvo;
     },
-    [
-      endpointsConfig,
-      modelsConfig,
-      startupConfig?.surveil,
-      startupConfig?.interface?.webSearch,
-      surveilCredits,
-    ],
+    [endpointsConfig, modelsConfig, startupConfig?.interface?.webSearch],
   );
 
   return getDefaultConversation;

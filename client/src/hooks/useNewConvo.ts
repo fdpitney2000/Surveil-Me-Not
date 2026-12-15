@@ -52,17 +52,7 @@ import {
   logger,
   setDocumentTitle,
 } from '~/utils';
-import {
-  getPreferredFreeModel,
-  isSurveilTierEndpoint,
-  applySurveilReasoningDefault,
-} from '~/utils/surveilModelDefaults';
-import {
-  useDeleteFilesMutation,
-  useGetEndpointsQuery,
-  useGetStartupConfig,
-  useSurveilCredits,
-} from '~/data-provider';
+import { useDeleteFilesMutation, useGetEndpointsQuery, useGetStartupConfig } from '~/data-provider';
 import { supersedeNavigation } from './Conversations/useNavigateToConvo';
 import useGetConversation from './Conversations/useGetConversation';
 import useAssistantListMap from './Assistants/useAssistantListMap';
@@ -92,9 +82,6 @@ const useNewConvo = (index = 0) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: startupConfig } = useGetStartupConfig();
-  const { data: surveilCredits } = useSurveilCredits({
-    enabled: startupConfig?.surveil?.enabled === true,
-  });
   const getConversation = useGetConversation(index);
   const applyModelSpecEffects = useApplyModelSpecEffects();
   const clearAllConversations = store.useClearConvoState();
@@ -246,24 +233,13 @@ const useNewConvo = (index = 0) => {
 
           const models = modelsConfig?.[defaultEndpoint] ?? [];
           const defaultParamsEndpoint = getDefaultParamsEndpoint(endpointsConfig, defaultEndpoint);
-          const isSurveilTier = isSurveilTierEndpoint(
-            defaultEndpoint,
-            startupConfig?.surveil?.tiers,
-          );
-          const hasNoSubscription = surveilCredits == null || surveilCredits.status === 'none';
-          const preferredModel =
-            isSurveilTier && hasNoSubscription ? getPreferredFreeModel(models) : undefined;
           conversation = buildDefaultConvo({
             conversation,
             lastConversationSetup: activePreset as TConversation,
             endpoint: defaultEndpoint,
             models,
             defaultParamsEndpoint,
-            preferredModel,
           });
-
-          /** The pinned DeepSeek model thinks by default; new Surveil chats open without thinking. */
-          applySurveilReasoningDefault(conversation);
 
           /** Match the Parameters panel's default: native web search is on for new
            *  conversations unless a preset or previous setup explicitly disabled it. */

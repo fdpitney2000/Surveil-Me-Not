@@ -6,14 +6,13 @@ import {
   FetchTokenConfig,
   extractEnvVariable,
 } from 'librechat-data-provider';
-import type { TEndpoint, TSurveilConfig } from 'librechat-data-provider';
+import type { TEndpoint } from 'librechat-data-provider';
 import type { AppConfig } from '@librechat/data-schemas';
 import type {
   InitializeResultBase,
   EndpointTokenConfig,
   AnthropicModelOptions,
   ProviderInitializeParams,
-  UserKeyValues,
 } from '~/types';
 import { getLLMConfig as getAnthropicLLMConfig } from '~/endpoints/anthropic/llm';
 import { resolveModelTransportTimeouts } from '~/agents/config';
@@ -24,15 +23,6 @@ import { getOpenAIConfig } from '~/endpoints/openai/config';
 import { getScopedTokenConfigKey } from '~/endpoints/keys';
 import { resolveCustomEndpointParameters } from './config';
 import { getCustomEndpointConfig } from '~/app/config';
-import { resolveSurveilConfig } from '~/surveil/config';
-import { SurveilError, SurveilErrorCodes } from '~/surveil/errors';
-import {
-  assertFreeTierAvailable,
-  ensureFreeTierKey,
-  hasPaidSurveilAccess,
-  isStoredFreeKey,
-} from '~/surveil/free-tier';
-import { createOpenRouterClientFromEnv } from '~/surveil/openrouter/client';
 import { resolveEndpointRuntime } from '~/types';
 import { fetchModels } from '~/endpoints/models';
 import { validateEndpointURL } from '~/auth';
@@ -235,82 +225,12 @@ export async function initializeCustom(
     checkUserKeyExpiry(expiresAt, endpoint);
   }
 
-  let userValues: (UserKeyValues & { surveilFree?: boolean }) | null = null;
+  let userValues = null;
   if (userProvidesKey || userProvidesURL) {
-    try {
-      userValues = await db.getUserKeyValues({ userId: user?.id ?? '', name: endpoint });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (
-        !message.includes(ErrorTypes.NO_USER_KEY) &&
-        !message.includes(ErrorTypes.INVALID_USER_KEY)
-      ) {
-        throw error;
-      }
-      /** No stored key is the normal first-request free-tier state. */
-      userValues = null;
-    }
+    userValues = await db.getUserKeyValues({ userId: user?.id ?? '', name: endpoint });
   }
 
-  /**
-   * Surveil free tier: a paid subscriber has a managed key in the encrypted store, but a
-   * signed-up user without a subscription does not. Provision (or recover) a per-user
-   * $2/month key assigned to the free guardrail on first use. This key is stored under the
-   * tier endpoints and never leaves the server.
-   */
-  const surveil = resolveSurveilConfig(
-    appConfig?.surveil as Partial<TSurveilConfig> | undefined,
-  );
-  const isSurveilTier =
-    surveil.enabled && surveil.tiers.some((tier) => tier.endpoint === endpoint);
-  const surveilTier = isSurveilTier
-    ? surveil.tiers.find((tier) => tier.endpoint === endpoint)
-    : undefined;
-  const paidAccess = isSurveilTier
-    ? await hasPaidSurveilAccess(
-        db as unknown as import('~/surveil/free-tier').SurveilAccessDb,
-        user?.id,
-      )
-    : true;
-
-  /** Higher privacy tiers require a paid subscription; the subsidized free
-   *  catalog is only valid on Max Model Selection. */
-  if (user?.id && surveilTier && !paidAccess && surveilTier.tier !== 1) {
-    throw new SurveilError(
-      SurveilErrorCodes.NO_SUBSCRIPTION,
-      'This privacy tier requires a paid subscription.',
-      403,
-    );
-  }
-
-  if (
-    isSurveilTier &&
-    user?.id &&
-    !paidAccess &&
-    (!userValues?.apiKey || !isStoredFreeKey(userValues))
-  ) {
-    const client = createOpenRouterClientFromEnv();
-    if (!client) {
-      throw new Error('Surveil free tier is not configured.');
-    }
-    const free = await ensureFreeTierKey({
-      client,
-      db: db as unknown as import('~/surveil/provision').SurveilKeyStore,
-      userId: user.id,
-      config: surveil,
-    });
-    userValues = { apiKey: free.apiKey, surveilFree: true };
-  }
-
-  if (isSurveilTier && !paidAccess && isStoredFreeKey(userValues)) {
-    const client = createOpenRouterClientFromEnv();
-    if (client) {
-      await assertFreeTierAvailable({ client, config: surveil });
-    }
-  }
-
-  const apiKey =
-    userProvidesKey || userProvidesURL ? userValues?.apiKey : CUSTOM_API_KEY;
+  const apiKey = userProvidesKey || userProvidesURL ? userValues?.apiKey : CUSTOM_API_KEY;
   const baseURL = userProvidesURL ? userValues?.baseURL : CUSTOM_BASE_URL;
 
   if ((userProvidesKey || userProvidesURL) && !apiKey) {
@@ -425,17 +345,6 @@ export async function initializeCustom(
   };
 
   const modelOptions = effortCheck == null ? requestedOptions : await effortCheck;
-
-  /**
-   * When an endpoint enforces a `provider` block through `addParams` (e.g. the Surveil
-   * privacy tiers), strip any user-supplied `provider` or `modelKwargs` so a stored agent
-   * configuration cannot shadow or replace the enforced routing policy.
-   */
-  if (endpointConfig.addParams?.provider != null) {
-    const mutableOptions = modelOptions as Record<string, unknown>;
-    delete mutableOptions.provider;
-    delete mutableOptions.modelKwargs;
-  }
 
   let options: InitializeResultBase;
   if (endpointConfig.provider === EModelEndpoint.anthropic) {

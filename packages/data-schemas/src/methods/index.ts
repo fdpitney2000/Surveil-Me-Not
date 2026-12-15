@@ -58,7 +58,6 @@ import {
 } from './favorite';
 /* Agent Categories */
 import { createAgentCategoryMethods, type AgentCategoryMethods } from './agentCategory';
-import { createSurveilMethods, type SurveilMethods } from './surveil';
 /* Agent API Keys */
 import { createAgentApiKeyMethods, type AgentApiKeyMethods } from './agentApiKey';
 /* MCP Servers */
@@ -291,7 +290,6 @@ export type AllMethods = SubagentContentMethods &
   MemoryMethods &
   ToolFavoriteMethods &
   AgentCategoryMethods &
-  SurveilMethods &
   AgentApiKeyMethods &
   MCPServerMethods &
   CodeEnvironmentMethods &
@@ -537,7 +535,6 @@ export function createMethods(
     ...createMemoryMethods(mongoose),
     ...createToolFavoriteMethods(mongoose),
     ...createAgentCategoryMethods(mongoose),
-    ...createSurveilMethods(mongoose),
     ...createAgentApiKeyMethods(mongoose),
     ...createMCPServerMethods(mongoose, {
       getSoleOwnedResourceIds: aclEntryMethods.getSoleOwnedResourceIds,
@@ -617,7 +614,6 @@ export type {
   ProjectFilesOptions,
   ToolFavoriteMethods,
   AgentCategoryMethods,
-  SurveilMethods,
   AgentApiKeyMethods,
   MCPServerMethods,
   CodeEnvironmentMethods,

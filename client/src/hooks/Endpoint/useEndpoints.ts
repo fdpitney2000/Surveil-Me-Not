@@ -78,12 +78,6 @@ export const useEndpoints = ({
     () => new Set(startupConfig?.modelSpecs?.addedEndpoints ?? []),
     [startupConfig?.modelSpecs?.addedEndpoints],
   );
-  /** Free-tier subscribers only have models on Max Model Selection. Once the
-   *  catalog is loaded, do not render higher tiers that have no eligible models. */
-  const surveilTierEndpoints = useMemo(
-    () => new Set((startupConfig?.surveil?.tiers ?? []).map((tier) => tier.endpoint)),
-    [startupConfig?.surveil?.tiers],
-  );
 
   const hasAgentAccess = useHasAccess({
     permissionType: PermissionTypes.AGENTS,
@@ -139,20 +133,24 @@ export const useEndpoints = ({
         return acc;
       }
 
-      /** Empty Surveil tiers are not actionable for free-tier users; hide them
-       *  rather than offering an endpoint with no selectable model. */
-      if (modelsQuery.isSuccess && surveilTierEndpoints.has(ep) && !hasModels) {
+      /** Hide custom endpoints whose server-filtered model catalog is empty (e.g. paid tiers
+       *  for free-tier users — they appear automatically once the gateway returns models). */
+      if (
+        modelsQuery.isSuccess &&
+        endpointsConfig?.[ep]?.type === EModelEndpoint.custom &&
+        !hasModels
+      ) {
         return acc;
       }
 
       // Base result object with formatted default icon
-      const tier = (startupConfig?.surveil?.tiers ?? []).find((entry) => entry.endpoint === ep);
+      const displayLabel = getEndpointField(endpointsConfig, ep, 'modelDisplayLabel') as
+        | string
+        | undefined;
       const result: Endpoint = {
         value: ep,
-        label: tier?.label || alternateName[ep] || ep,
-        description:
-          tier?.description ||
-          (getEndpointField(endpointsConfig, ep, 'description') as string | undefined),
+        label: displayLabel || alternateName[ep] || ep,
+        description: getEndpointField(endpointsConfig, ep, 'description') as string | undefined,
         hasModels,
         icon: createEndpointIcon(ep, resolveProviderIcon({ endpoint: ep, endpointsConfig })),
       };
@@ -242,8 +240,6 @@ export const useEndpoints = ({
     filteredEndpoints,
     modelsQuery.data,
     modelsQuery.isSuccess,
-    surveilTierEndpoints,
-    startupConfig?.surveil?.tiers,
     showAgentMarketplace,
   ]);
 

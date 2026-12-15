@@ -7,6 +7,7 @@ import {
   Archive,
   ChevronRight,
   CircleHelp,
+  CreditCard,
   Files,
   Home,
   Keyboard,
@@ -157,12 +158,22 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           onShowShortcuts={() => setShowShortcutsDialog(true)}
         />
         <Menu.MenuItem
-          onClick={() => openInNewTab('home.html')}
+          onClick={() => openInNewTab('https://surveil-me-not.com/account')}
+          className="select-item text-sm"
+          data-testid="nav-account-billing"
+        >
+          <CreditCard className="icon-md" aria-hidden="true" />
+          {/* eslint-disable-next-line i18next/no-literal-string */}
+          <span>Account &amp; Billing</span>
+        </Menu.MenuItem>
+        <Menu.MenuItem
+          onClick={() => openInNewTab('https://surveil-me-not.com/')}
           className="select-item text-sm"
           data-testid="nav-home"
         >
           <Home className="icon-md" aria-hidden="true" />
-          {localize('com_nav_home')}
+          {/* eslint-disable-next-line i18next/no-literal-string */}
+          <span>Home</span>
         </Menu.MenuItem>
         <Menu.MenuItem onClick={() => setShowArchived(true)} className="select-item text-sm">
           <Archive className="icon-md" aria-hidden="true" />

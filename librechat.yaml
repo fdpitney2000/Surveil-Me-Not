@@ -1,22 +1,31 @@
 version: 1.3.17
 cache: true
 
-# Privacy hygiene: only the selected tier's OpenRouter endpoint should receive user content.
-# Web search is temporarily enabled for beta testing through Tavily, which is third-party
-# egress. Provider keys for other optional features must stay unset in .env. See the privacy
-# audit in PLAN.md.
+# Surveil-Me-Not — Open-Source LibreChat Configuration (Sidecar Portal Architecture)
+#
+# All LLM requests route over the private Docker bridge to `surveil-portal:4001`, which:
+#   - Resolves the caller's opaque OIDC subject (`{{LIBRECHAT_USER_OPENIDID}}`)
+#   - Returns per-user model catalogs (Tier 3 intersected with OpenRouter's live ZDR list)
+#   - Strips `user`, `provider`, `modelKwargs`, and LibreChat referral headers (see `audit/policy.ts`)
+#   - Injects authoritative privacy routing (`data_collection: deny`, `zdr: true`)
+#   - Attaches the user's encrypted OpenRouter key (paid, $10-$200 trial top-up, BYOK, or $1 free trial)
+#
+# Zero OpenRouter keys or Stripe secrets live inside LibreChat.
 interface:
   webSearch: true
   runCode: false
+  # Enable once `--profile rag` is deployed (per-user billing enforced in surveil-portal:4001/v1/embeddings).
   fileSearch: false
-  # Consumer defaults: keep Parameters (web search on/off) but hide the more
-  # advanced library/agent surfaces.
+  # Consumer defaults: keep Parameters (web search on/off) while hiding advanced surfaces.
   parameters: true
   presets: false
   multiConvo: false
   bookmarks: false
   memories: false
   prompts: false
+  privacyPolicy:
+    externalUrl: 'https://surveil-me-not.com/privacy'
+    openNewTab: true
   marketplace:
     use: false
   mcpServers:
@@ -24,99 +33,56 @@ interface:
     create: false
     share: false
 
-# Tavily is the temporary search provider for beta testing. It is third-party egress:
-# search queries and returned page excerpts leave the deployment. Tier 2/3 should not be
-# marketed as end-to-end ZDR while this is enabled; replace it with a ZDR-compliant provider
-# before making that claim.
+# Web search currently uses Tavily. Replace with ZDR web search credentials when configured.
 webSearch:
   searchProvider: tavily
   scraperProvider: tavily
   rerankerType: none
   tavilyApiKey: '${TAVILY_API_KEY}'
 
-# Surveil-Me-Not privacy tiers. Each tier is a custom endpoint whose requests are
-# routed through OpenRouter. Per-user keys are provisioned server-side into the
-# encrypted key store (apiKey: user_provided) and are never shown to the client
-# (hideUserProvidedKey: true). Choosing the endpoint chooses the tier.
-surveil:
-  enabled: true
-  # Beta: paid subscribers get a single provisioned key after invoice.paid. Free users
-  # get a per-user $2/month key on first use (or at registration), assigned to the
-  # `surveil:free` guardrail. The free tier resets at the calendar month.
-  provisionOnRegistration: false
-  freeTierEnabled: true
-  freeTierMonthlyUsd: 2
-  freeTierGlobalUsd: 10
-  # The three tier definitions. Defaults exist in code; declared here for clarity.
-  tiers:
-    - tier: 1
-      endpoint: 'Max Model Selection'
-      label: 'Anon'
-      description: 'your identity is protected'
-    - tier: 2
-      endpoint: 'Commercial Privacy'
-      label: 'Anon + No Training'
-      description: 'your data will not be used to improve AI'
-    - tier: 3
-      endpoint: 'Enterprise Vault'
-      label: 'Anon + No Training + ZDR'
-      description: 'Zero Data Retention for max privacy'
-
 endpoints:
   custom:
     - name: 'Max Model Selection'
-      apiKey: 'user_provided'
-      hideUserProvidedKey: true
-      baseURL: 'https://openrouter.ai/api/v1'
+      apiKey: '${SURVEIL_GATEWAY_SECRET}'
+      baseURL: 'http://portal:4001/v1/tier/1'
+      modelDisplayLabel: 'Anon'
       description: 'your identity is protected'
+      headers:
+        X-Surveil-Subject: '{{LIBRECHAT_USER_OPENIDID}}'
+        X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
-        # Fallback only: the catalog is fetched with the management key. The pinned
-        # subsidized model keeps an unsubscribed user able to chat if the fetch fails.
         default:
           - 'deepseek/deepseek-v4.1-flash'
         fetch: true
       titleConvo: true
-      # Pinned subsidized model so title generation also works for free-tier users.
       titleModel: 'deepseek/deepseek-v4.1-flash'
-      modelDisplayLabel: 'Anon'
 
     - name: 'Commercial Privacy'
-      apiKey: 'user_provided'
-      hideUserProvidedKey: true
-      baseURL: 'https://openrouter.ai/api/v1'
+      apiKey: '${SURVEIL_GATEWAY_SECRET}'
+      baseURL: 'http://portal:4001/v1/tier/2'
+      modelDisplayLabel: 'Anon + No Training'
       description: 'your data will not be used to improve AI'
+      headers:
+        X-Surveil-Subject: '{{LIBRECHAT_USER_OPENIDID}}'
+        X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
-        # Fallback only: the catalog is fetched with the management key. Never fall
-        # back to a free model here; higher tiers must not advertise data-training models.
         default:
           - 'openai/gpt-4o-mini'
         fetch: true
       titleConvo: true
-      # Paid title model: titles must not send prompt text to a data-training endpoint.
       titleModel: 'openai/gpt-4o-mini'
-      modelDisplayLabel: 'Anon + No Training'
-      # Server-side guarantee: only providers that do not collect/train on data.
-      addParams:
-        provider:
-          data_collection: 'deny'
 
     - name: 'Enterprise Vault'
-      apiKey: 'user_provided'
-      hideUserProvidedKey: true
-      baseURL: 'https://openrouter.ai/api/v1'
+      apiKey: '${SURVEIL_GATEWAY_SECRET}'
+      baseURL: 'http://portal:4001/v1/tier/3'
+      modelDisplayLabel: 'Anon + No Training + ZDR'
       description: 'Zero Data Retention for max privacy'
+      headers:
+        X-Surveil-Subject: '{{LIBRECHAT_USER_OPENIDID}}'
+        X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
-        # Fallback only: the catalog is fetched with the management key. Never fall
-        # back to a free model here; higher tiers must not advertise data-training models.
         default:
           - 'openai/gpt-4o-mini'
         fetch: true
       titleConvo: true
-      # Paid title model: titles must not send prompt text to a data-training endpoint.
       titleModel: 'openai/gpt-4o-mini'
-      modelDisplayLabel: 'Anon + No Training + ZDR'
-      # Server-side guarantee: Zero Data Retention plus no data collection.
-      addParams:
-        provider:
-          zdr: true
-          data_collection: 'deny'

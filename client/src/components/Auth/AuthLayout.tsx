@@ -92,13 +92,11 @@ function AuthLayout({
       <Banner />
       <BlinkAnimation active={isFetching}>
         <div className="mt-6 h-10 w-full bg-cover">
-          <a href="home.html" className="block h-full w-full">
-            <img
-              src="assets/logo.svg"
-              className="h-full w-full object-contain"
-              alt={localize('com_ui_logo', { 0: startupConfig?.appTitle ?? 'Surveil Me Not' })}
-            />
-          </a>
+          <img
+            src="assets/logo.svg"
+            className="h-full w-full object-contain"
+            alt={localize('com_ui_logo', { 0: startupConfig?.appTitle ?? 'LibreChat' })}
+          />
         </div>
       </BlinkAnimation>
       <DisplayError />

@@ -103,8 +103,6 @@ export interface AppConfig {
   registration?: TCustomConfig['registration'];
   /** Changing the registered email address */
   emailChange?: TCustomConfig['emailChange'];
-  /** Surveil-Me-Not hosted-subscription configuration (from the yaml `surveil` block) */
-  surveil?: TCustomConfig['surveil'];
   /** Passkey enrollment configuration */
   passkeys?: TCustomConfig['passkeys'];
   /** Actions configurations */

@@ -11,7 +11,6 @@ import {
 } from './components';
 import { ModelSelectorProvider, useModelSelectorContext } from './ModelSelectorContext';
 import { useShortcutAriaKey, useShortcutHint } from '~/hooks/useKeyboardShortcuts';
-import { SurveilModelAccessProvider } from '~/components/Surveil/modelAccess';
 import { ModelSelectorChatProvider } from './ModelSelectorChatContext';
 import { getSelectedIcon, getDisplayValue } from './utils';
 import { CustomMenu as Menu } from './CustomMenu';
@@ -85,7 +84,7 @@ function ModelSelectorContent() {
           )}
           <span className="truncate text-start">{selectedDisplayValue}</span>
           <span className="text-text-secondary hidden shrink-0 text-xs sm:inline">
-            {localize('com_ui_change_model')}
+            {localize('com_ui_email_change_button')}
           </span>
           <ChevronDown className="text-text-secondary size-4 shrink-0" aria-hidden="true" />
         </button>
@@ -147,9 +146,7 @@ export default function ModelSelector({ startupConfig }: ModelSelectorProps) {
   return (
     <ModelSelectorChatProvider>
       <ModelSelectorProvider startupConfig={startupConfig}>
-        <SurveilModelAccessProvider>
-          <ModelSelectorContent />
-        </SurveilModelAccessProvider>
+        <ModelSelectorContent />
       </ModelSelectorProvider>
     </ModelSelectorChatProvider>
   );

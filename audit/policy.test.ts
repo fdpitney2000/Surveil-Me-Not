@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildUpstreamHeaders,
+  parsePrivacyTier,
+  sanitizeChatRequestBody,
+  sanitizeEmbeddingsRequestBody,
+  selectFreeTierCatalog,
+  selectPaidTierModels,
+  type CatalogModel,
+} from './index.js';
+
+describe('audit/policy', () => {
+  it('parses valid privacy tiers and rejects invalid values', () => {
+    expect(parsePrivacyTier('1')).toBe(1);
+    expect(parsePrivacyTier(2)).toBe(2);
+    expect(parsePrivacyTier('3')).toBe(3);
+    expect(parsePrivacyTier('4')).toBeNull();
+    expect(parsePrivacyTier('invalid')).toBeNull();
+  });
+
+  it('strips user identity, LibreChat branding, Cloudflare, and auth headers', () => {
+    const headers = buildUpstreamHeaders(
+      {
+        authorization: 'Bearer gateway-secret',
+        cookie: 'session=abc',
+        'x-surveil-subject': 'usr_secret',
+        'x-surveil-librechat-user': '65f000000000000000000001',
+        'x-librechat-user-id': '65f000000000000000000001',
+        'http-referer': 'https://librechat.ai',
+        'x-title': 'LibreChat',
+        'x-openrouter-title': 'LibreChat',
+        'cf-connecting-ip': '203.0.113.10',
+        'x-forwarded-for': '203.0.113.10',
+        'content-type': 'application/json',
+        accept: 'text/event-stream',
+      },
+      'sk-or-v1-user-key',
+    );
+
+    expect(headers).toEqual({
+      authorization: 'Bearer sk-or-v1-user-key',
+      'content-type': 'application/json',
+      accept: 'text/event-stream',
+    });
+  });
+
+  it('strips client user/provider/modelKwargs and injects authoritative tier provider policy', () => {
+    const incoming = {
+      model: 'openai/gpt-4o-mini',
+      messages: [{ role: 'user', content: 'hello' }],
+      user: '65f000000000000000000001',
+      provider: { data_collection: 'allow', zdr: false },
+      modelKwargs: { provider: { data_collection: 'allow' } },
+    };
+
+    const t1 = sanitizeChatRequestBody(incoming, 1);
+    expect(t1.user).toBeUndefined();
+    expect(t1.provider).toBeUndefined();
+    expect(t1.modelKwargs).toBeUndefined();
+
+    const t2 = sanitizeChatRequestBody(incoming, 2);
+    expect(t2.user).toBeUndefined();
+    expect(t2.provider).toEqual({ data_collection: 'deny' });
+
+    const t3 = sanitizeChatRequestBody(incoming, 3);
+    expect(t3.user).toBeUndefined();
+    expect(t3.provider).toEqual({ data_collection: 'deny', zdr: true });
+  });
+
+  it('defaults deepseek-v4.1-flash to non-thinking unless reasoning is explicitly set', () => {
+    const defaulted = sanitizeChatRequestBody(
+      { model: 'deepseek/deepseek-v4.1-flash', messages: [] },
+      1,
+    );
+    expect(defaulted.reasoning).toEqual({ effort: 'none' });
+
+    const explicit = sanitizeChatRequestBody(
+      {
+        model: 'deepseek/deepseek-v4.1-flash',
+        messages: [],
+        reasoning: { effort: 'high' },
+      },
+      1,
+    );
+    expect(explicit.reasoning).toEqual({ effort: 'high' });
+  });
+
+  it('sanitizes embeddings body and enforces data_collection=deny (+ optional ZDR)', () => {
+    const std = sanitizeEmbeddingsRequestBody({
+      model: 'openai/text-embedding-3-small',
+      input: 'doc chunk',
+      user: 'mongo-id',
+      provider: { data_collection: 'allow' },
+    });
+    expect(std.user).toBeUndefined();
+    expect(std.provider).toEqual({ data_collection: 'deny' });
+
+    const zdr = sanitizeEmbeddingsRequestBody(
+      { model: 'openai/text-embedding-3-small', input: 'doc chunk' },
+      { enforceZdr: true },
+    );
+    expect(zdr.provider).toEqual({ data_collection: 'deny', zdr: true });
+  });
+});
+
+describe('audit/catalog', () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const models: CatalogModel[] = [
+    {
+      id: 'deepseek/deepseek-v4.1-flash',
+      created: nowSec - 10 * 86_400,
+      context_length: 128_000,
+      architecture: { output_modalities: ['text'] },
+      pricing: { prompt: '0.0000002', completion: '0.000002' }, // > $1/M, allowed because pinned
+    },
+    {
+      id: 'openai/gpt-4o-mini',
+      created: nowSec - 20 * 86_400,
+      context_length: 128_000,
+      architecture: { output_modalities: ['text'] },
+      pricing: { prompt: '0.00000015', completion: '0.0000006' },
+    },
+    {
+      id: 'anthropic/claude-sonnet-4',
+      created: nowSec - 5 * 86_400,
+      context_length: 200_000,
+      architecture: { output_modalities: ['text'] },
+      pricing: { prompt: '0.000003', completion: '0.000015' },
+    },
+    {
+      id: 'openrouter/auto',
+      created: nowSec,
+      context_length: 999_999,
+      architecture: { output_modalities: ['text'] },
+      pricing: { prompt: '0', completion: '0' },
+    },
+    {
+      id: 'meta/llama:free',
+      created: nowSec,
+      context_length: 128_000,
+      architecture: { output_modalities: ['text'] },
+      pricing: { prompt: '0', completion: '0' },
+    },
+    {
+      id: 'black-forest-labs/flux',
+      created: nowSec,
+      context_length: 4_096,
+      architecture: { output_modalities: ['image'] },
+      pricing: { prompt: '0.000001', completion: '0.000001' },
+    },
+  ];
+
+  it('filters non-text/meta/:free models and intersects Tier 3 with ZDR set', () => {
+    const t1 = selectPaidTierModels(models, 1).map((m) => m.id);
+    expect(t1).toEqual([
+      'anthropic/claude-sonnet-4',
+      'deepseek/deepseek-v4.1-flash',
+      'openai/gpt-4o-mini',
+    ]);
+
+    const t3 = selectPaidTierModels(models, 3, new Set(['anthropic/claude-sonnet-4'])).map(
+      (m) => m.id,
+    );
+    expect(t3).toEqual(['anthropic/claude-sonnet-4']);
+  });
+
+  it('pins DeepSeek first and enforces output-price cap on non-pinned free models', () => {
+    const free = selectFreeTierCatalog(models).map((m) => m.id);
+    expect(free).toEqual(['deepseek/deepseek-v4.1-flash', 'openai/gpt-4o-mini']);
+  });
+});

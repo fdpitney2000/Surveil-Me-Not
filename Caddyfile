@@ -1,0 +1,36 @@
+# Surveil-Me-Not — Open-Source Reverse Proxy Configuration (Caddy)
+#
+# Network security boundary:
+#   - `surveil-me-not.com`      -> `portal:4000` (Landing, WorkOS AuthKit, OIDC IdP, Account/Billing, Support, Admin)
+#   - `chat.surveil-me-not.com` -> `api:3080`    (LibreChat SPA + API)
+#   - Internal LLM & RAG gateway (`portal:4001`) is NEVER exposed by Caddy and is reachable
+#     only over the private Docker bridge network from `api` and `rag_api`.
+
+www.{$DOMAIN:surveil-me-not.com} {
+	redir https://{$DOMAIN:surveil-me-not.com}{uri} permanent
+}
+
+{$DOMAIN:surveil-me-not.com} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy portal:4000
+}
+
+{$CHAT_DOMAIN:chat.surveil-me-not.com} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy api:3080 {
+		# Disable buffering so OpenRouter SSE token streams flush immediately.
+		flush_interval -1
+	}
+}

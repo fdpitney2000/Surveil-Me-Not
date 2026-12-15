@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { ZodError } from 'zod';
 import type { TEndpointsConfig, TModelsConfig, TConfig } from './types';
-import type { TSurveilStartupConfig } from './surveil';
 import {
   MAX_SUBAGENTS,
   MAX_SUBAGENTS_CEILING,
@@ -2310,12 +2309,6 @@ export const endpointSchema = baseEndpointSchema.merge(
     /** One-line description of the endpoint shown in the model picker. */
     description: z.string().optional(),
     /**
-     * Hides the "provide your own API key" prompt for an endpoint whose key is
-     * provisioned server-side into the encrypted user-key store. The server still
-     * performs the per-user key lookup when `apiKey` is `user_provided`.
-     */
-    hideUserProvidedKey: z.boolean().optional(),
-    /**
      * Forces the endpoint to use a provider's native client / request format
      * instead of the default OpenAI-compatible client. Currently supports
      * `anthropic`, for endpoints that speak the Anthropic `/v1/messages` API
@@ -3717,8 +3710,6 @@ export type TStartupConfig = {
   interface?: TInterfaceConfig;
   turnstile?: TTurnstileConfig;
   balance?: TBalanceConfig;
-  /** Surveil-Me-Not subscription/credit configuration exposed to the client. */
-  surveil?: TSurveilStartupConfig;
   transactions?: TTransactionsConfig;
   discordLoginEnabled: boolean;
   facebookLoginEnabled: boolean;
@@ -4453,107 +4444,6 @@ export const toolCallPreviewsConfigSchema = z.object({
 
 export type TToolCallPreviewsConfig = z.infer<typeof toolCallPreviewsConfigSchema>;
 
-/** One privacy tier, mapped to a custom endpoint by name. */
-export const surveilTierSchema = z
-  .object({
-    /** Tier number, 1..3. */
-    tier: z.number().int().min(1).max(3),
-    /** Custom endpoint name exactly as declared in `endpoints.custom`. */
-    endpoint: z.string().min(1),
-    /** Consumer-facing heading for this tier in the model picker. */
-    label: z.string().min(1).optional(),
-    /** One-line guarantee shown next to the endpoint in the UI. */
-    description: z.string().min(1),
-  })
-  .strict();
-
-export type TSurveilTier = z.infer<typeof surveilTierSchema>;
-
-/**
- * Surveil-Me-Not hosted-subscription configuration. All levers are optional and default to
- * behavior that leaves a stock deployment untouched (`enabled: false`). Secrets never live
- * here; only non-secret levers.
- */
-export const surveilConfigSchema = z
-  .object({
-    /** Master switch. When false, none of the subscription/credit behavior is active. */
-    enabled: z.boolean().default(false),
-    /** Periodic reconciler interval in milliseconds. */
-    reconcileIntervalMs: z.number().int().min(15_000).default(120_000),
-    /** Model-pricing cache TTL in milliseconds. */
-    pricingTtlMs: z.number().int().min(60_000).default(3_600_000),
-    /** Remaining-USD threshold below which the UI warns and the low-balance guard applies. */
-    lowBalanceThresholdUsd: z.number().nonnegative().default(5),
-    /** Days after a failed payment before keys are disabled. */
-    graceDays: z.number().int().min(0).default(3),
-    /** Percentage of the gross plan price retained by Surveil. */
-    retentionPct: z.number().min(0).max(100).default(20),
-    /** Stripe processing fee percentage applied to the gross price. */
-    stripeFeePct: z.number().min(0).default(2.9),
-    /** Stripe fixed processing fee in USD. */
-    stripeFeeFixedUsd: z.number().nonnegative().default(0.3),
-    /** OpenRouter credit-purchase fee percentage applied to the gross price. */
-    openrouterFeePct: z.number().min(0).default(5.5),
-    /** Coarse per-key guardrail budget backstop in USD (calendar-month reset). */
-    guardrailBackstopUsd: z.number().positive().default(180),
-    /** Warn this many days before the OpenRouter management key expires. */
-    mgmtKeyWarnDays: z.number().int().positive().default(14),
-    /** Maximum `max_tokens` applied when remaining credits are low. */
-    maxTokensCap: z.number().int().positive().default(4096),
-    /** Remaining-USD threshold below which `maxTokensCap` is enforced. */
-    maxTokensCapThresholdUsd: z.number().nonnegative().default(2),
-    /** Enable the optional server-side injection proxy (defense in depth). */
-    proxyEnabled: z.boolean().default(false),
-    /** Provision a zero-limit OpenRouter key when a user registers (disabled for beta). */
-    provisionOnRegistration: z.boolean().default(false),
-    /** Enable the subsidized free tier backed by one capped OpenRouter key per user. */
-    freeTierEnabled: z.boolean().default(true),
-    /** Per-user free-tier spend cap in USD, reset by OpenRouter at the calendar month. */
-    freeTierMonthlyUsd: z.number().positive().default(2),
-    /** Aggregate free-tier spend ceiling in USD across all free users. */
-    freeTierGlobalUsd: z.number().positive().default(10),
-    /** Maximum number of models shown in the free-tier picker. */
-    freeTierMaxModels: z.number().int().positive().max(50).default(10),
-    /** Maximum output-token price in USD per one million tokens (pinned model exempt). */
-    freeTierMaxOutputPricePerMillionUsd: z.number().positive().default(1),
-    /** Maximum model age in days, measured from OpenRouter's release timestamp. */
-    freeTierMaxAgeDays: z.number().int().positive().default(183),
-    /** Model pinned to the top of the free-tier picker. */
-    freeTierPinnedModel: z.string().min(1).default('deepseek/deepseek-v4.1-flash'),
-    /** Provision the per-user free key at registration instead of on first chat. */
-    provisionFreeOnRegistration: z.boolean().default(true),
-    /**
-     * Test-only cap for OpenRouter keys provisioned by Stripe test-mode invoices. It never
-     * applies to live-mode events. Leave unset in production so the plan's net proceeds are
-     * used. Useful for small beta balances where several testers share one OpenRouter org.
-     */
-    testKeyLimitUsd: z.number().positive().max(2000).optional(),
-    /** The three tier definitions, mapped to custom endpoints by name. */
-    tiers: z.array(surveilTierSchema).default([
-      {
-        tier: 1,
-        endpoint: 'Max Model Selection',
-        label: 'Anon',
-        description: 'your identity is protected',
-      },
-      {
-        tier: 2,
-        endpoint: 'Commercial Privacy',
-        label: 'Anon + No Training',
-        description: 'your data will not be used to improve AI',
-      },
-      {
-        tier: 3,
-        endpoint: 'Enterprise Vault',
-        label: 'Anon + No Training + ZDR',
-        description: 'Zero Data Retention for max privacy',
-      },
-    ]),
-  })
-  .strict();
-
-export type TSurveilConfig = z.infer<typeof surveilConfigSchema>;
-
 export const configSchema = z.object({
   version: z.string(),
   telemetry: telemetrySchema.optional(),
@@ -4806,7 +4696,6 @@ export const configSchema = z.object({
     .default({}),
   balance: balanceSchema.optional(),
   transactions: transactionsSchema.optional(),
-  surveil: surveilConfigSchema.optional(),
   speech: z
     .object({
       tts: ttsSchema.optional(),
@@ -5584,10 +5473,6 @@ export enum ErrorTypes {
    * Provider throttled or refused the request for exceeding a rate/spend allowance
    */
   MODEL_RATE_LIMIT = 'model_rate_limit',
-  /**
-   * The subsidized free-tier aggregate budget is exhausted for this month.
-   */
-  SURVEIL_FREE_TIER_EXHAUSTED = 'surveil_free_tier_exhausted',
   /**
    * Provider accepted the request, then closed the connection before the response finished
    */

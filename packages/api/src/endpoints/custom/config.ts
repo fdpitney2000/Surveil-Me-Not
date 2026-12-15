@@ -164,7 +164,6 @@ export function loadCustomEndpointsConfig(
         iconURL,
         modelDisplayLabel,
         description,
-        hideUserProvidedKey,
         customParams,
         provider,
         dropParams,
@@ -185,15 +184,9 @@ export function loadCustomEndpointsConfig(
         resolvedBaseURL,
       );
 
-      const userProvidesKey = isUserProvided(resolvedApiKey) || userProvideURL;
-
       customEndpointsConfig[name] = {
         type: EModelEndpoint.custom,
-        /**
-         * A server-managed endpoint can still use `user_provided` for the
-         * per-user encrypted lookup while hiding the client prompt.
-         */
-        userProvide: hideUserProvidedKey === true ? false : userProvidesKey,
+        userProvide: isUserProvided(resolvedApiKey) || userProvideURL,
         userProvideURL,
         customParams: resolvedCustomParams,
         modelDisplayLabel,

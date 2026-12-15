@@ -14,7 +14,6 @@ export * from './chatProject';
 export * from './session';
 export * from './passkey';
 export * from './balance';
-export * from './surveil';
 export * from './banner';
 export * from './transaction';
 export * from './message';

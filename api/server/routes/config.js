@@ -24,7 +24,6 @@ const {
   resolveCodeWorkspaceInheritanceCapability,
   resolveCodeEnvironmentTransitionVersion,
   loadConversationListLimits,
-  resolveSurveilConfig,
   getClientLimits,
   resolvePullRequestCapabilities,
   resolvePreLoginAppConfig,
@@ -277,12 +276,6 @@ router.get('/', async function (req, res) {
     const endpointsDropParamsMap = getEndpointsDropParamsMap(appConfig?.endpoints);
 
     const balanceConfig = getBalanceConfig(appConfig);
-    const surveilConfig = resolveSurveilConfig(appConfig?.surveil);
-    const surveilPayload = {
-      enabled: surveilConfig.enabled,
-      lowBalanceThresholdUsd: surveilConfig.lowBalanceThresholdUsd,
-      tiers: surveilConfig.tiers,
-    };
     const cloudFront = buildCloudFrontStartupConfig();
     const langfuseFanoutEnabled = isLangfuseFanoutEnabled();
     const langfuseSettingsAvailable = isLangfuseSettingsAvailable();
@@ -336,7 +329,6 @@ router.get('/', async function (req, res) {
       turnstile: appConfig?.turnstileConfig,
       modelSpecs: sanitizeModelSpecs(excludeHiddenModelSpecs(appConfig?.modelSpecs)),
       balance: balanceConfig,
-      surveil: surveilPayload,
       bundlerURL: process.env.SANDPACK_BUNDLER_URL,
       staticBundlerURL: process.env.SANDPACK_STATIC_BUNDLER_URL,
       sharePointFilePickerEnabled,
