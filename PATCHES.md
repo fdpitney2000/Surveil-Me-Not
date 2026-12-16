@@ -12,6 +12,7 @@ This repository contains:
 | File | Why It Exists | Upstreamable? |
 | --- | --- | --- |
 | `api/server/routes/admin/users.js` | Re-enables `DELETE /api/admin/users/:id` so `surveil-portal` can trigger LibreChat's full `eraseUserData` cascade during self-service and admin account deletion. | Yes |
+| `api/strategies/openidStrategy.js` | Opt-in loopback-only (`localhost` / `127.0.0.1`) `OPENID_ALLOW_INSECURE=true` flag for local Docker OIDC smoke tests against `http://localhost:4000/oidc` (impossible to activate for any non-loopback hostname in production). | Yes |
 | `packages/api/src/app/checks.ts` | Skips RAG health probe startup warning when `RAG_API_URL` is unset. | Yes |
 | `packages/data-provider/src/config.ts` & `packages/data-provider/src/types.ts` | Adds optional `description?: string` on custom endpoints so privacy-tier one-liners can be declared in `librechat.yaml`. | Yes |
 | `packages/api/src/endpoints/custom/config.ts` (+ `config.spec.ts`) | Passes custom endpoint `description` through to the client startup config. | Yes |

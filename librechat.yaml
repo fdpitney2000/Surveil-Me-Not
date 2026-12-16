@@ -44,7 +44,9 @@ endpoints:
   custom:
     - name: 'Max Model Selection'
       apiKey: '${SURVEIL_GATEWAY_SECRET}'
-      baseURL: 'http://portal:4001/v1/tier/1'
+      # Include `openrouter` in the internal path so LibreChat natively enables OpenRouter
+      # mode (Chat Completions + prompt caching + Tavily web search instead of OpenAI Responses API).
+      baseURL: 'http://portal:4001/v1/openrouter/tier/1'
       modelDisplayLabel: 'Anon'
       description: 'your identity is protected'
       headers:
@@ -59,7 +61,7 @@ endpoints:
 
     - name: 'Commercial Privacy'
       apiKey: '${SURVEIL_GATEWAY_SECRET}'
-      baseURL: 'http://portal:4001/v1/tier/2'
+      baseURL: 'http://portal:4001/v1/openrouter/tier/2'
       modelDisplayLabel: 'Anon + No Training'
       description: 'your data will not be used to improve AI'
       headers:
@@ -74,7 +76,7 @@ endpoints:
 
     - name: 'Enterprise Vault'
       apiKey: '${SURVEIL_GATEWAY_SECRET}'
-      baseURL: 'http://portal:4001/v1/tier/3'
+      baseURL: 'http://portal:4001/v1/openrouter/tier/3'
       modelDisplayLabel: 'Anon + No Training + ZDR'
       description: 'Zero Data Retention for max privacy'
       headers:

@@ -1,0 +1,26 @@
+# Local development / smoke-test overlay for `deploy-surveil.yml`.
+#
+# Shares `portal`'s network namespace with `api` so both the host browser AND LibreChat's
+# server-side OIDC client can reach `http://localhost:4000/oidc` with identical issuer URLs
+# (no `/etc/hosts` hacks or self-signed TLS certs required).
+#
+# Usage:
+#   docker compose -p surveil -f deploy-surveil.yml -f docker-compose.local-smoke.yml up -d --build
+#
+# NEVER use this overlay in production (production uses Caddy TLS + separate containers).
+
+services:
+  portal:
+    ports: !override
+      - "127.0.0.1:4000:4000"
+      - "127.0.0.1:3080:3080"
+    environment:
+      - NODE_ENV=development
+      - LIBRECHAT_INTERNAL_URL=http://127.0.0.1:3080
+
+  api:
+    network_mode: "service:portal"
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      - OPENID_ALLOW_INSECURE=true

@@ -974,14 +974,20 @@ async function setupOpenId() {
       clientMetadata.token_endpoint_auth_method = 'none';
     }
 
+    const issuerUrl = new URL(process.env.OPENID_ISSUER);
+    const allowInsecureLocal =
+      isEnabled(process.env.OPENID_ALLOW_INSECURE) &&
+      (issuerUrl.hostname === 'localhost' || issuerUrl.hostname === '127.0.0.1');
+
     /** @type {Configuration} */
     openidConfig = await client.discovery(
-      new URL(process.env.OPENID_ISSUER),
+      issuerUrl,
       process.env.OPENID_CLIENT_ID,
       clientMetadata,
       undefined,
       {
         [client.customFetch]: customFetch,
+        ...(allowInsecureLocal ? { execute: [client.allowInsecureRequests] } : {}),
       },
     );
 

@@ -158,7 +158,13 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           onShowShortcuts={() => setShowShortcutsDialog(true)}
         />
         <Menu.MenuItem
-          onClick={() => openInNewTab('https://surveil-me-not.com/account')}
+          onClick={() => {
+            const portalOrigin =
+              window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                ? 'http://localhost:4000'
+                : 'https://surveil-me-not.com';
+            openInNewTab(`${portalOrigin}/account`);
+          }}
           className="select-item text-sm"
           data-testid="nav-account-billing"
         >
@@ -167,7 +173,13 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           <span>Account &amp; Billing</span>
         </Menu.MenuItem>
         <Menu.MenuItem
-          onClick={() => openInNewTab('https://surveil-me-not.com/')}
+          onClick={() => {
+            const portalOrigin =
+              window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                ? 'http://localhost:4000'
+                : 'https://surveil-me-not.com';
+            openInNewTab(`${portalOrigin}/`);
+          }}
           className="select-item text-sm"
           data-testid="nav-home"
         >
