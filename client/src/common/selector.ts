@@ -7,6 +7,9 @@ export interface Endpoint {
   /** One-line endpoint description (e.g. a Surveil tier guarantee). */
   description?: string;
   hasModels: boolean;
+  isLoading?: boolean;
+  isUnavailable?: boolean;
+  onRetry?: () => void;
   models?: Array<{ name: string; isGlobal?: boolean }>;
   icon: React.ReactNode;
   agentNames?: Record<string, string>;
