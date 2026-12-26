@@ -26,11 +26,17 @@ export interface FreeCatalogPolicy {
   pinnedModel: string;
 }
 
+/**
+ * Default chat model: pinned first in every tier's catalog so LibreChat's `models[0]` default
+ * selects it for new users instead of the longest-context model in the ranking.
+ */
+export const DEFAULT_CHAT_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
+
 export const DEFAULT_FREE_CATALOG_POLICY: Readonly<FreeCatalogPolicy> = Object.freeze({
   maxModels: 10,
   maxOutputPricePerMillionUsd: 1.0,
   maxAgeDays: 180,
-  pinnedModel: 'deepseek/deepseek-v4.1-flash',
+  pinnedModel: DEFAULT_CHAT_MODEL,
 });
 
 /** True when an OpenRouter model is a standard paid text-chat model (not meta/free/batch/media). */
@@ -74,6 +80,20 @@ export function selectPaidTierModels(
       ? textModels.filter((model) => zdrModelIds.has(model.id))
       : textModels;
   return rankCatalogModels(tierFiltered);
+}
+
+/**
+ * Move the default chat model to the front of a ranked catalog so LibreChat's `models[0]`
+ * default picks it for new users. Leaves the remaining rank order untouched; no-op when the
+ * model is absent from the catalog.
+ */
+export function pinDefaultModelFirst<T extends CatalogModel>(
+  models: readonly T[],
+  defaultModel: string = DEFAULT_CHAT_MODEL,
+): T[] {
+  const index = models.findIndex((model) => model.id === defaultModel);
+  if (index <= 0) return [...models];
+  return [models[index]!, ...models.slice(0, index), ...models.slice(index + 1)];
 }
 
 /**

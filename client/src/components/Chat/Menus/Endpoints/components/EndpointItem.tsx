@@ -8,6 +8,7 @@ import type { Endpoint } from '~/common';
 import { CustomMenu as Menu, CustomMenuItem as MenuItem, CustomMenuSeparator } from '../CustomMenu';
 import { renderEndpointModels, VIRTUALIZE_THRESHOLD } from './EndpointModelItem';
 import MarketplaceItem, { marketplaceSearchMatches } from './Marketplace';
+import { TailTruncatedText } from './TailTruncatedText';
 import { filterModels, shouldRenderEndpointOption } from '../utils';
 import { useModelSelectorContext } from '../ModelSelectorContext';
 import VirtualizedModelList from './VirtualizedModelList';
@@ -294,11 +295,12 @@ export function EndpointItem({ endpoint, endpointIndex }: EndpointItemProps) {
         </div>
       )}
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-start">{endpoint.label}</span>
+        <TailTruncatedText text={endpoint.label} className="text-start" />
         {endpoint.description && (
-          <span className="text-text-secondary truncate text-start text-xs">
-            {endpoint.description}
-          </span>
+          <TailTruncatedText
+            text={endpoint.description}
+            className="text-text-secondary text-start text-xs"
+          />
         )}
       </div>
     </div>

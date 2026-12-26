@@ -11,8 +11,10 @@ export {
 } from './policy.js';
 export type { PrivacyTier, OpenRouterProviderPolicy, TierSpec } from './policy.js';
 export {
+  DEFAULT_CHAT_MODEL,
   DEFAULT_FREE_CATALOG_POLICY,
   isTextChatModel,
+  pinDefaultModelFirst,
   rankCatalogModels,
   selectPaidTierModels,
   selectFreeTierCatalog,

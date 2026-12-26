@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildUpstreamHeaders,
   parsePrivacyTier,
+  pinDefaultModelFirst,
   sanitizeChatRequestBody,
   sanitizeEmbeddingsRequestBody,
   selectFreeTierCatalog,
@@ -67,16 +68,15 @@ describe('audit/policy', () => {
     expect(t3.provider).toEqual({ data_collection: 'deny', zdr: true });
   });
 
-  it('defaults deepseek-v4.1-flash to non-thinking unless reasoning is explicitly set', () => {
-    const defaulted = sanitizeChatRequestBody(
-      { model: 'deepseek/deepseek-v4.1-flash', messages: [] },
-      1,
-    );
-    expect(defaulted.reasoning).toEqual({ effort: 'none' });
+  it('defaults deepseek-v4.1-flash (including -1214) to non-thinking unless reasoning is explicitly set', () => {
+    for (const model of ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214']) {
+      const defaulted = sanitizeChatRequestBody({ model, messages: [] }, 1);
+      expect(defaulted.reasoning).toEqual({ effort: 'none' });
+    }
 
     const explicit = sanitizeChatRequestBody(
       {
-        model: 'deepseek/deepseek-v4.1-flash',
+        model: 'deepseek/deepseek-v4.1-flash-1214',
         messages: [],
         reasoning: { effort: 'high' },
       },
@@ -107,7 +107,7 @@ describe('audit/catalog', () => {
   const nowSec = Math.floor(Date.now() / 1000);
   const models: CatalogModel[] = [
     {
-      id: 'deepseek/deepseek-v4.1-flash',
+      id: 'deepseek/deepseek-v4.1-flash-1214',
       created: nowSec - 10 * 86_400,
       context_length: 128_000,
       architecture: { output_modalities: ['text'] },
@@ -154,7 +154,7 @@ describe('audit/catalog', () => {
     const t1 = selectPaidTierModels(models, 1).map((m) => m.id);
     expect(t1).toEqual([
       'anthropic/claude-sonnet-4',
-      'deepseek/deepseek-v4.1-flash',
+      'deepseek/deepseek-v4.1-flash-1214',
       'openai/gpt-4o-mini',
     ]);
 
@@ -166,6 +166,20 @@ describe('audit/catalog', () => {
 
   it('pins DeepSeek first and enforces output-price cap on non-pinned free models', () => {
     const free = selectFreeTierCatalog(models).map((m) => m.id);
-    expect(free).toEqual(['deepseek/deepseek-v4.1-flash', 'openai/gpt-4o-mini']);
+    expect(free).toEqual(['deepseek/deepseek-v4.1-flash-1214', 'openai/gpt-4o-mini']);
+  });
+
+  it('pins the default chat model first while preserving the remaining rank order', () => {
+    const ranked = selectPaidTierModels(models, 1);
+    const pinned = pinDefaultModelFirst(ranked, 'deepseek/deepseek-v4.1-flash-1214');
+    expect(pinned.map((m) => m.id)).toEqual([
+      'deepseek/deepseek-v4.1-flash-1214',
+      'anthropic/claude-sonnet-4',
+      'openai/gpt-4o-mini',
+    ]);
+
+    expect(pinDefaultModelFirst(ranked, 'missing/model').map((m) => m.id)).toEqual(
+      ranked.map((m) => m.id),
+    );
   });
 });

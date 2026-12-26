@@ -17,11 +17,14 @@ This repository contains:
 | `packages/data-provider/src/config.ts` & `packages/data-provider/src/types.ts` | Adds optional `description?: string` on custom endpoints so privacy-tier one-liners can be declared in `librechat.yaml`. | Yes |
 | `packages/api/src/endpoints/custom/config.ts` (+ `config.spec.ts`) | Passes custom endpoint `description` through to the client startup config. | Yes |
 | `client/src/common/selector.ts`, `client/src/hooks/Endpoint/useEndpoints.ts`, `client/src/components/Chat/Menus/Endpoints/components/EndpointItem.tsx` | Displays each tier's `modelDisplayLabel` + `description` subtitle and hides custom endpoints whose per-user gateway model catalog is empty (so Tier 2 & Tier 3 hide cleanly for free-tier users and unlock automatically on subscription or trial top-up). | Yes |
-| `client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx` | Adds a visible `Change` + chevron cue on the model picker trigger. | Yes |
+| `client/src/components/Chat/Menus/Endpoints/components/EndpointModelItem.tsx` | Tail-truncates long gateway model ids (`…deepseek-v4.1-flash-1214`) so the distinguishing end of the name stays readable on narrow mobile screens. | Yes |
+| `client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx` | Adds a visible `Change` + chevron cue on the model picker trigger and tail-truncates the selected model name so mobile users see its end. | Yes |
 | `client/src/components/Chat/Header.tsx` & `client/src/components/Chat/Menus/HeaderMenu.tsx` | Honors `interface.multiConvo: false` from `librechat.yaml`. | Yes |
 | `client/src/hooks/Plugins/useToolToggle.ts` (+ spec), `client/src/hooks/Conversations/useDefaultConvo.ts`, `client/src/hooks/useNewConvo.ts` | Defaults native web search ON for new conversations when `interface.webSearch: true` while preserving explicit user opt-out. | Optional |
 | `client/src/components/Nav/AccountSettings.tsx` | Adds **Account & Billing** (`https://surveil-me-not.com/account`) and **Home** (`https://surveil-me-not.com/`) links in the user menu. | Deployment-specific |
 | `client/index.html` & `client/public/assets/{logo.svg,favicon-*,icon-*,apple-touch-icon-*,maskable-icon.png}` | Brand title and static icons. | Deployment-specific |
+
+New supporting UI file (not an upstream modification): `client/src/components/Chat/Menus/Endpoints/components/TailTruncatedText.tsx` renders a single line that keeps its ending visible (leading `…`) by measuring the real font and re-fitting on resize. It is used by the model picker trigger, model rows, and tier labels/descriptions.
 
 ## What Is Zero-Patch (100% Stock LibreChat)
 

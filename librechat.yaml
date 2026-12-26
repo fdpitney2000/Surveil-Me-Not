@@ -54,10 +54,10 @@ endpoints:
         X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
         default:
-          - 'deepseek/deepseek-v4.1-flash'
+          - 'deepseek/deepseek-v4.1-flash-1214'
         fetch: true
       titleConvo: true
-      titleModel: 'deepseek/deepseek-v4.1-flash'
+      titleModel: 'deepseek/deepseek-v4.1-flash-1214'
 
     - name: 'Commercial Privacy'
       apiKey: '${SURVEIL_GATEWAY_SECRET}'
@@ -69,10 +69,10 @@ endpoints:
         X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
         default:
-          - 'openai/gpt-4o-mini'
+          - 'deepseek/deepseek-v4.1-flash-1214'
         fetch: true
       titleConvo: true
-      titleModel: 'openai/gpt-4o-mini'
+      titleModel: 'deepseek/deepseek-v4.1-flash-1214'
 
     - name: 'Enterprise Vault'
       apiKey: '${SURVEIL_GATEWAY_SECRET}'
@@ -84,7 +84,7 @@ endpoints:
         X-Surveil-LibreChat-User: '{{LIBRECHAT_USER_ID}}'
       models:
         default:
-          - 'openai/gpt-4o-mini'
+          - 'deepseek/deepseek-v4.1-flash-1214'
         fetch: true
       titleConvo: true
-      titleModel: 'openai/gpt-4o-mini'
+      titleModel: 'deepseek/deepseek-v4.1-flash-1214'

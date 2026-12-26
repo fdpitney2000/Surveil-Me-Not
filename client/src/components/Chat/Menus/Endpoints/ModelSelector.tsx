@@ -7,6 +7,7 @@ import {
   renderEndpoints,
   renderSearchResults,
   renderCustomGroups,
+  TailTruncatedText,
 } from './components';
 import { ModelSelectorProvider, useModelSelectorContext } from './ModelSelectorContext';
 import { useShortcutAriaKey, useShortcutHint } from '~/hooks/useKeyboardShortcuts';
@@ -88,7 +89,7 @@ function ModelSelectorContent() {
               {selectedIcon}
             </div>
           )}
-          <span className="truncate text-start">{selectedDisplayValue}</span>
+          <TailTruncatedText text={selectedDisplayValue} className="min-w-0 text-start" />
           <span className="text-text-secondary hidden shrink-0 text-xs sm:inline">
             {localize('com_ui_email_change_button')}
           </span>
