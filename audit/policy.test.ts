@@ -68,13 +68,24 @@ describe('audit/policy', () => {
     expect(t3.provider).toEqual({ data_collection: 'deny', zdr: true });
   });
 
-  it('defaults deepseek-v4.1-flash (including -1214) to non-thinking unless reasoning is explicitly set', () => {
-    for (const model of ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214']) {
-      const defaulted = sanitizeChatRequestBody({ model, messages: [] }, 1);
-      expect(defaulted.reasoning).toEqual({ effort: 'none' });
+  it('defaults deepseek-v4.1-flash (including -1214) to non-thinking across all tiers unless explicitly configured', () => {
+    for (const tier of [1, 2, 3] as const) {
+      for (const model of ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214']) {
+        const omitted = sanitizeChatRequestBody({ model, messages: [] }, tier);
+        expect(omitted.reasoning).toEqual({ effort: 'none' });
+
+        // LibreChat ChatOpenRouter injects `{ enabled: true }` (from `include_reasoning: true`)
+        // whenever the user has not chosen an explicit Reasoning Effort.
+        const librechatDefault = sanitizeChatRequestBody(
+          { model, messages: [], reasoning: { enabled: true }, include_reasoning: true },
+          tier,
+        );
+        expect(librechatDefault.reasoning).toEqual({ effort: 'none' });
+        expect(librechatDefault.include_reasoning).toBeUndefined();
+      }
     }
 
-    const explicit = sanitizeChatRequestBody(
+    const explicitEffort = sanitizeChatRequestBody(
       {
         model: 'deepseek/deepseek-v4.1-flash-1214',
         messages: [],
@@ -82,7 +93,17 @@ describe('audit/policy', () => {
       },
       1,
     );
-    expect(explicit.reasoning).toEqual({ effort: 'high' });
+    expect(explicitEffort.reasoning).toEqual({ effort: 'high' });
+
+    const explicitBudget = sanitizeChatRequestBody(
+      {
+        model: 'deepseek/deepseek-v4.1-flash-1214',
+        messages: [],
+        reasoning: { max_tokens: 2048 },
+      },
+      3,
+    );
+    expect(explicitBudget.reasoning).toEqual({ max_tokens: 2048 });
   });
 
   it('sanitizes embeddings body and enforces data_collection=deny (+ optional ZDR)', () => {

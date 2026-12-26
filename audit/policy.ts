@@ -123,6 +123,28 @@ export function buildUpstreamHeaders(
 }
 
 /**
+ * Returns true when the caller did not specify an explicit reasoning budget.
+ * LibreChat's `ChatOpenRouter` injects `reasoning: { enabled: true }` whenever the user
+ * leaves Reasoning Effort unset (`include_reasoning: true` fallback), so that implicit
+ * wrapper is treated as unset for models in `DEFAULT_NON_THINKING_PREFIXES`.
+ */
+function isImplicitDefaultReasoning(body: Record<string, unknown>): boolean {
+  if (typeof body.reasoning_effort === 'string' && body.reasoning_effort.trim() !== '') {
+    return false;
+  }
+  const reasoning = body.reasoning;
+  if (reasoning === undefined || reasoning === null) return true;
+  if (typeof reasoning !== 'object' || Array.isArray(reasoning)) return false;
+  const obj = reasoning as Record<string, unknown>;
+  const hasExplicitBudget =
+    (typeof obj.effort === 'string' && obj.effort.trim() !== '') ||
+    (typeof obj.max_tokens === 'number' && Number.isFinite(obj.max_tokens));
+  if (hasExplicitBudget) return false;
+  if (obj.enabled === false) return false;
+  return obj.enabled === true || obj.enabled === undefined;
+}
+
+/**
  * Sanitize a chat-completions request body and enforce the authoritative tier policy.
  * Returns a fresh object without mutating the input.
  */
@@ -148,7 +170,8 @@ export function sanitizeChatRequestBody(
   const isDefaultNonThinking = DEFAULT_NON_THINKING_PREFIXES.some((prefix) =>
     model.startsWith(prefix),
   );
-  if (isDefaultNonThinking && sanitized.reasoning === undefined) {
+  if (isDefaultNonThinking && isImplicitDefaultReasoning(sanitized)) {
+    delete sanitized.include_reasoning;
     sanitized.reasoning = { effort: 'none' };
   }
 
