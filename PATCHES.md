@@ -22,7 +22,7 @@ This repository contains:
 | `client/src/components/Chat/Header.tsx` & `client/src/components/Chat/Menus/HeaderMenu.tsx` | Honors `interface.multiConvo: false` from `librechat.yaml`. | Yes |
 | `client/src/hooks/Plugins/useToolToggle.ts` (+ spec), `client/src/hooks/Conversations/useDefaultConvo.ts`, `client/src/hooks/useNewConvo.ts` | Defaults native web search ON for new conversations when `interface.webSearch: true` while preserving explicit user opt-out. | Optional |
 | `client/src/components/Nav/AccountSettings.tsx` | Adds **Account & Billing** (`https://surveil-me-not.com/account`) and **Home** (`https://surveil-me-not.com/`) links in the user menu. | Deployment-specific |
-| `client/index.html` & `client/public/assets/{logo.svg,favicon-*,icon-*,apple-touch-icon-*,maskable-icon.png}` | Brand title and static icons. | Deployment-specific |
+| `client/index.html`, `client/vite.config.ts`, `client/src/mobile.css`, & `client/public/assets/{logo.svg,favicon-*,icon-*,apple-touch-icon-*,maskable-icon.png}` | Brand title, static icons, rebranded standalone PWA manifest (`Surveil Me Not`, `start_url: '/c/new'`), and iOS/Android standalone safe-area inset padding. | Deployment-specific |
 
 New supporting UI file (not an upstream modification): `client/src/components/Chat/Menus/Endpoints/components/TailTruncatedText.tsx` renders a single line that keeps its ending visible (leading `…`) by measuring the real font and re-fitting on resize. It is used by the model picker trigger, model rows, and tier labels/descriptions.
 

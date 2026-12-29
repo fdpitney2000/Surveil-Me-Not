@@ -164,11 +164,14 @@ export default defineConfig(({ command }) => ({
       },
       includeAssets: [],
       manifest: {
-        name: 'LibreChat',
-        short_name: 'LibreChat',
+        name: 'Surveil Me Not',
+        short_name: 'Surveil Me Not',
+        description: 'Private AI chat with privacy tiers',
+        start_url: '/c/new',
+        scope: '/',
         display: 'standalone',
-        background_color: '#000000',
-        theme_color: '#009688',
+        background_color: '#0d0d0d',
+        theme_color: '#0d0d0d',
         icons: [
           {
             src: 'assets/favicon-32x32.png',

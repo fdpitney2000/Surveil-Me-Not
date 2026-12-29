@@ -197,3 +197,26 @@ p.whitespace-pre-wrap a {
 .dark li a {
   color: rgb(var(--link-inline));
 }
+
+/* Standalone PWA (iOS Home Screen / Android installed): keep the canvas
+ * edge-to-edge behind the status bar and home indicator while padding the
+ * chat pane and mobile drawer away from hardware cutouts. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    background-color: rgb(var(--surface-canvas, 13 13 13));
+  }
+
+  [data-testid='app-pane'] {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  /* MobileBottomBar already accounts for safe-area-inset-bottom. */
+  #mobile-drawer {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+}
