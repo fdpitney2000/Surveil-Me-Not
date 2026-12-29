@@ -219,4 +219,13 @@ p.whitespace-pre-wrap a {
     padding-top: env(safe-area-inset-top, 0px);
     padding-left: env(safe-area-inset-left, 0px);
   }
+
+  /* In a standalone web app there is no browser chrome above the chat, so the
+   * header's canvas-to-transparent scrim gradient reads as a stray translucent
+   * band behind the model picker and top controls. Paint a flat canvas bar
+   * instead, blending seamlessly into the status-bar safe area above it. */
+  [data-chat-pane-portal] > div {
+    background-image: none;
+    background-color: rgb(var(--surface-canvas));
+  }
 }
